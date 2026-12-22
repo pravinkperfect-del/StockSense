@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { api, toUi, toApi } from './api'
 import { Search,Bell,Plus,Pencil,Trash2} from 'lucide-react'
 
 import {
@@ -27,23 +28,6 @@ import {
 
 import './App.css'
 
-const salesData = [
-  { month: 'Jan', sales: 4200, stock: 3800 },
-  { month: 'Feb', sales: 5200, stock: 4300 },
-  { month: 'Mar', sales: 4800, stock: 4500 },
-  { month: 'Apr', sales: 6500, stock: 5100 },
-  { month: 'May', sales: 5900, stock: 4800 },
-  { month: 'Jun', sales: 7800, stock: 5600 },
-  { month: 'Jul', sales: 8500, stock: 6200 },
-]
-
-const products = [
-  { name: 'Wireless Headphones', category: 'Electronics', sku: 'PRD-001', stock: 145, price: '₹2,499', status: 'In Stock' },
-  { name: 'Smart Watch Pro', category: 'Electronics', sku: 'PRD-002', stock: 12, price: '₹4,999', status: 'Low Stock' },
-  { name: 'Office Chair', category: 'Furniture', sku: 'PRD-003', stock: 86, price: '₹5,499', status: 'In Stock' },
-  { name: 'Mechanical Keyboard', category: 'Accessories', sku: 'PRD-004', stock: 5, price: '₹3,299', status: 'Critical' },
-  { name: 'USB-C Hub', category: 'Accessories', sku: 'PRD-005', stock: 64, price: '₹1,299', status: 'In Stock' },
-]
 
 const navItems = [
   { name: 'Dashboard', icon: LayoutDashboard },
@@ -56,13 +40,19 @@ const navItems = [
 
 
 function App() {
-  const [products, setProducts] = useState([
-    { name: 'Wireless Headphones', category: 'Electronics', sku: 'PRD-001', stock: 145, price: '₹2,499', status: 'In Stock' },
-    { name: 'Smart Watch Pro', category: 'Electronics', sku: 'PRD-002', stock: 12, price: '₹4,999', status: 'Low Stock' },
-    { name: 'Office Chair', category: 'Furniture', sku: 'PRD-003', stock: 86, price: '₹5,499', status: 'In Stock' },
-    { name: 'Mechanical Keyboard', category: 'Accessories', sku: 'PRD-004', stock: 5, price: '₹3,299', status: 'Critical' },
-    { name: 'USB-C Hub', category: 'Accessories', sku: 'PRD-005', stock: 64, price: '₹1,299', status: 'In Stock' },
-  ])
+  const [products, setProducts] = useState([])
+  const [salesData, setSalesData] = useState([])
+
+  const reload = async () => {
+    const [p, d] = await Promise.all([api.get('/products'), api.get('/dashboard')])
+    setProducts(p.data.map(toUi))
+    setSalesData(d.data.chart.map(c => ({ ...c, month: new Date(c.month + '-01').toLocaleString('en', { month: 'short' }) })))
+  }
+  const send = async (request) => {
+    try { await request(); await reload() }
+    catch (err) { alert(err.response?.data?.detail?.toString() || 'Cannot reach the backend. Is it running?') }
+  }
+  useEffect(() => { send(async () => {}) }, [])
 
   const [activePage, setActivePage] = useState('Dashboard')
   const [searchTerm, setSearchTerm] = useState('')
@@ -137,17 +127,7 @@ const filteredProducts = products.filter(product => {
    setShowDuplicateModal(true)
    return
   }
-    setProducts(prev => [
-      ...prev,
-      {
-        ...newProduct,
-        name: newProduct.name.trim(),
-        sku: newProduct.sku.trim(),
-        stock,
-        status: stock === 0 ? 'Critical' : stock <= minStock ? 'Low Stock' : 'In Stock',
-        price: `₹${Number(newProduct.price).toLocaleString('en-IN')}`,
-      }
-    ])
+    send(() => api.post('/products', toApi({ ...newProduct, stock, minStock })))
 
     setNewProduct({
       name: '',
@@ -168,9 +148,7 @@ const handleDeleteProduct = (product) => {
 const handleConfirmDelete = () => {
   if (!productToDelete) return
 
-  setProducts(current =>
-    current.filter(product => product.sku !== productToDelete.sku)
-  )
+  send(() => api.delete(`/products/${productToDelete.id}`))
 
   setShowDeleteModal(false)
   setProductToDelete(null)
@@ -235,23 +213,7 @@ if (duplicateSku) {
   setShowDuplicateModal(true)
   return
 }
-  setProducts(current =>
-    current.map(product =>
-      product.sku === editingProduct.originalSku
-        ? {
-            ...editingProduct,
-            stock,
-            minStock,
-            price: `₹${price.toLocaleString('en-IN')}`,
-            status: stock === 0
-              ? 'Critical'
-              : stock <= minStock
-                ? 'Low Stock'
-                : 'In Stock'
-          }
-        : product
-    )
-  )
+  send(() => api.put(`/products/${editingProduct.id}`, toApi({ ...editingProduct, stock, price, minStock })))
 
  closePopup('edit', handleCloseEditModal)
 }
