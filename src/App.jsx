@@ -198,226 +198,306 @@ const filteredProducts = products.filter(product => {
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
-      <main className="main-content">
 
-        <header className="topbar">
-          <div>
-            <span className="breadcrumb">Workspace / {activePage}</span>
-            <h1>{activePage}</h1>
-          </div>
+{/* MAIN CONTENT */}
+<main className="main-content">
 
-          <div className="top-actions">
-            <div className="search-box">
-              <Search size={17} />
-              <input placeholder="Search anything..." />
-              <span>⌘ K</span>
-            </div>
-
-            <button className="icon-button">
-              <Bell size={19} />
-              <span className="notification-dot"></span>
-            </button>
-
-            <div className="top-avatar">AD</div>
-          </div>
-        </header>
-
-        <section className="welcome-section">
-          <div>
-            <h2>Good morning, Admin 👋</h2>
-            <p>Here's what's happening with your inventory today.</p>
-          </div>
-
-          <button className="primary-button"onClick={() => setShowModal(true)}>
-            <Plus size={18} />
-            Add Product
-          </button>
-        </section>
-
-        {/* STATISTICS */}
-        <section className="stats-grid">
-
-          <div className="stat-card">
-            <div className="stat-top">
-              <span>Total Products</span>
-              <div className="stat-icon purple"><Package size={20} /></div>
-            </div>
-            <h2>{totalProducts.toLocaleString('en-IN')}</h2>
-            <div className="stat-change positive">
-              <ArrowUpRight size={15} /> 12.5%
-              <span>vs last month</span>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-top">
-              <span>Total Inventory Value</span>
-              <div className="stat-icon blue"><DollarSign size={20} /></div>
-            </div>
-            <h2>₹{totalInventoryValue.toLocaleString('en-IN')} </h2>
-              <div className="stat-change positive">
-              <ArrowUpRight size={15} /> 8.2%
-              <span>vs last month</span>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-top">
-              <span>Products Sold</span>
-              <div className="stat-icon green"><ShoppingCart size={20} /></div>
-            </div>
-            <h2>1,245</h2>
-            <div className="stat-change positive">
-              <ArrowUpRight size={15} /> 18.4%
-              <span>vs last month</span>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-top">
-              <span>Low Stock Items</span>
-              <div className="stat-icon orange"><AlertTriangle size={20} /></div>
-            </div>
-            <h2>{lowStockProducts.length}</h2>
-            <div className="stat-change negative">
-              <ArrowDownRight size={15} /> 4.3%
-              <span>vs last month</span>
-            </div>
-          </div>
-
-        </section>
-
-        {/* CHART AND ALERTS */}
-        <section className="middle-grid">
-
-          <div className="panel chart-panel">
-            <div className="panel-header">
-              <div>
-                <h3>Inventory Overview</h3>
-                <p>Sales and stock performance over time</p>
-              </div>
-              <select defaultValue="7months">
-                <option value="7months">Last 7 months</option>
-                <option value="year">This year</option>
-              </select>
-            </div>
-
-            <div className="chart-legend">
-              <span><i className="legend-dot sales-dot"></i> Sales</span>
-              <span><i className="legend-dot stock-dot"></i> Stock</span>
-            </div>
-
-            <div className="chart-container">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={salesData}>
-                  <defs>
-                    <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="stockGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-
-                  <CartesianGrid stroke="#292B36" strokeDasharray="4 4" vertical={false} />
-                  <XAxis dataKey="month" stroke="#858797" tickLine={false} axisLine={false} />
-                  <YAxis stroke="#858797" tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={{ background: '#1C1E27', border: '1px solid #343746', borderRadius: '10px' }} />
-                  <Area type="monotone" dataKey="sales" stroke="#A78BFA" fill="url(#salesGradient)" strokeWidth={2.5} />
-                  <Area type="monotone" dataKey="stock" stroke="#38BDF8" fill="url(#stockGradient)" strokeWidth={2.5} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="panel alerts-panel">
-            <div className="panel-header">
-              <div>
-                <h3>Stock Alerts</h3>
-                <p>Products that need attention</p>
-              </div>
-              <span className="alert-count">{lowStockProducts.length} Alerts </span>
-              </div>
-
-            {lowStockProducts.length === 0 ? (
-  <p>No stock alerts. All products are sufficiently stocked.</p>
-) : (
-  lowStockProducts.map(product => (
-    <div className="alert-item" key={product.sku}>
-      <div className="alert-icon orange">
-        <AlertTriangle size={18} />
-      </div>
-
-      <div>
-        <strong>{product.name}</strong>
-        <p>Only {product.stock} units remaining</p>
-
-        <span className={
-          product.status === 'Critical'
-            ? 'critical-text'
-            : 'warning-text'
-        }>
-          {product.status}
-        </span>
-      </div>
+  <header className="topbar">
+    <div>
+      <span className="breadcrumb">
+        Workspace / {activePage}
+      </span>
+      <h1>{activePage}</h1>
     </div>
-  ))
-)}
 
-            <button className="secondary-button">View all alerts</button>
+    <div className="top-actions">
+      <div className="search-box">
+        <Search size={17} />
+        <input
+          type="text"
+          placeholder="Search anything..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <span>⌘ K</span>
+      </div>
+
+      <button className="icon-button">
+        <Bell size={19} />
+        <span className="notification-dot"></span>
+      </button>
+
+      <div className="top-avatar">AD</div>
+    </div>
+  </header>
+
+
+  {/* DASHBOARD PAGE */}
+  {activePage === 'Dashboard' && (
+    <>
+      <section className="welcome-section">
+        <div>
+          <h2>Good morning, Admin 👋</h2>
+          <p>Here's what's happening with your inventory today.</p>
+        </div>
+
+        <button className="primary-button" onClick={() => setShowModal(true)}>
+          <Plus size={18} />
+          Add Product
+        </button>
+      </section>
+
+      {/* STATISTICS */}
+      <section className="stats-grid">
+
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>Total Products</span>
+            <div className="stat-icon purple"><Package size={20} /></div>
           </div>
+          <h2>{totalProducts.toLocaleString('en-IN')}</h2>
+          <div className="stat-change positive">
+            <ArrowUpRight size={15} /> 12.5%
+            <span>vs last month</span>
+          </div>
+        </div>
 
-        </section>
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>Total Inventory Value</span>
+            <div className="stat-icon blue"><DollarSign size={20} /></div>
+          </div>
+          <h2>₹{totalInventoryValue.toLocaleString('en-IN')}</h2>
+          <div className="stat-change positive">
+            <ArrowUpRight size={15} /> 8.2%
+            <span>vs last month</span>
+          </div>
+        </div>
 
-        {/* PRODUCTS TABLE */}
-        <section className="panel products-panel">
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>Products Sold</span>
+            <div className="stat-icon green"><ShoppingCart size={20} /></div>
+          </div>
+          <h2>1,245</h2>
+          <div className="stat-change positive">
+            <ArrowUpRight size={15} /> 18.4%
+            <span>vs last month</span>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-top">
+            <span>Low Stock Items</span>
+            <div className="stat-icon orange"><AlertTriangle size={20} /></div>
+          </div>
+          <h2>{lowStockProducts.length}</h2>
+          <div className="stat-change negative">
+            <ArrowDownRight size={15} /> 4.3%
+            <span>vs last month</span>
+          </div>
+        </div>
+
+      </section>
+
+      {/* CHART AND ALERTS */}
+      <section className="middle-grid">
+
+        <div className="panel chart-panel">
           <div className="panel-header">
             <div>
-              <h3>Recent Products</h3>
-              <p>Monitor your latest inventory items</p>
+              <h3>Inventory Overview</h3>
+              <p>Sales and stock performance over time</p>
             </div>
-            <button className="secondary-button">View all products <ArrowUpRight size={15} /></button>
+            <select defaultValue="7months">
+              <option value="7months">Last 7 months</option>
+              <option value="year">This year</option>
+            </select>
           </div>
 
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>PRODUCT NAME</th>
-                  <th>SKU</th>
-                  <th>CATEGORY</th>
-                  <th>STOCK</th>
-                  <th>PRICE</th>
-                  <th>STATUS</th>
+          <div className="chart-legend">
+            <span><i className="legend-dot sales-dot"></i> Sales</span>
+            <span><i className="legend-dot stock-dot"></i> Stock</span>
+          </div>
+
+          <div className="chart-container">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={salesData}>
+                <defs>
+                  <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="stockGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.2} />
+                    <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+
+                <CartesianGrid stroke="#292B36" strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="month" stroke="#858797" tickLine={false} axisLine={false} />
+                <YAxis stroke="#858797" tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ background: '#1C1E27', border: '1px solid #343746', borderRadius: '10px' }} />
+                <Area type="monotone" dataKey="sales" stroke="#A78BFA" fill="url(#salesGradient)" strokeWidth={2.5} />
+                <Area type="monotone" dataKey="stock" stroke="#38BDF8" fill="url(#stockGradient)" strokeWidth={2.5} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="panel alerts-panel">
+          <div className="panel-header">
+            <div>
+              <h3>Stock Alerts</h3>
+              <p>Products that need attention</p>
+            </div>
+            <span className="alert-count">{lowStockProducts.length} Alerts</span>
+          </div>
+
+          {lowStockProducts.length === 0 ? (
+            <p>No stock alerts. All products are sufficiently stocked.</p>
+          ) : (
+            lowStockProducts.map(product => (
+              <div className="alert-item" key={product.sku}>
+                <div className="alert-icon orange">
+                  <AlertTriangle size={18} />
+                </div>
+
+                <div>
+                  <strong>{product.name}</strong>
+                  <p>Only {product.stock} units remaining</p>
+                  <span className={
+                    product.status === 'Critical'
+                      ? 'critical-text'
+                      : 'warning-text'
+                  }>
+                    {product.status}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
+
+          <button className="secondary-button">View all alerts</button>
+        </div>
+
+      </section>
+
+      {/* RECENT PRODUCTS */}
+      <section className="panel products-panel">
+        <div className="panel-header">
+          <div>
+            <h3>Recent Products</h3>
+            <p>Monitor your latest inventory items</p>
+          </div>
+          <button
+            className="secondary-button"
+            onClick={() => setActivePage('Inventory')}
+          >
+            View all products <ArrowUpRight size={15} />
+          </button>
+        </div>
+
+      {/* INVENTORY SEARCH */}
+      <div className="inventory-search">
+        <Search size={18} />
+        <input
+          type="text"
+          placeholder="Search by product name or SKU..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+
+        <div className="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>PRODUCT NAME</th>
+                <th>SKU</th>
+                <th>CATEGORY</th>
+                <th>STOCK</th>
+                <th>PRICE</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {products.map(product => (
+                <tr key={product.sku}>
+                  <td><strong>{product.name}</strong></td>
+                  <td>{product.sku}</td>
+                  <td>{product.category}</td>
+                  <td>{product.stock} units</td>
+                  <td>{product.price}</td>
+                  <td>
+                    <span className={`status ${product.status.toLowerCase().replace(' ', '-')}`}>
+                      {product.status}
+                    </span>
+                  </td>
                 </tr>
-              </thead>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-              <tbody>
-                {products.map((product) => (
-                  <tr key={product.sku}>
-                    <td><strong>{product.name}</strong></td>
-                    <td>{product.sku}</td>
-                    <td>{product.category}</td>
-                    <td>{product.stock} units</td>
-                    <td>{product.price}</td>
-                    <td>
-                      <span className={`status ${product.status.toLowerCase().replace(' ', '-')}`}>
-                        {product.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+      <footer className="footer">
+        StockSense © 2026 · Intelligent Inventory Management
+      </footer>
+    </>
+  )}
 
-        <footer className="footer">
-          StockSense © 2026 · Intelligent Inventory Management
-        </footer>
+  {/* INVENTORY PAGE - WE WILL BUILD THIS NEXT */}
+  {activePage === 'Inventory' && (
+    <section className="panel products-panel">
+      <div className="panel-header">
+        <div>
+          <h3>Inventory Management</h3>
+          <p>Manage and monitor all your products</p>
+        </div>
+
+        <button className="primary-button" onClick={() => setShowModal(true)}>
+          <Plus size={18} />
+          Add Product
+        </button>
+      </div>
+
+      <div className="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>PRODUCT NAME</th>
+              <th>SKU</th>
+              <th>CATEGORY</th>
+              <th>STOCK</th>
+              <th>PRICE</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {filteredProducts.map(product => (
+              <tr key={product.sku}>
+                <td><strong>{product.name}</strong></td>
+                <td>{product.sku}</td>
+                <td>{product.category}</td>
+                <td>{product.stock} units</td>
+                <td>{product.price}</td>
+                <td>
+                  <span className={`status ${product.status.toLowerCase().replace(' ', '-')}`}>
+                    {product.status}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+</main>
 
 {showModal && (
   <div className="modal-overlay" onClick={() => setShowModal(false)}>
@@ -517,7 +597,7 @@ const filteredProducts = products.filter(product => {
   </div>
 )}
 
-      </main>
+
     </div>
   )
 }

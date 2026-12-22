@@ -689,3 +689,29 @@ td strong {
   gap: 10px;
   margin-top: 20px;
 }
+
+.inventory-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1c1e27;
+  border: 1px solid #343746;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  width: 320px;
+  color: #858797;
+}
+
+.inventory-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  width: 100%;
+  font-size: 13px;
+}
+
+.inventory-search input::placeholder {
+  color: #858797;
+}
