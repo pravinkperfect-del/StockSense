@@ -441,6 +441,7 @@ button {
 }
 
 .table-wrapper {
+  width: 100%;
   overflow-x: auto;
   margin-top: 20px;
 }
@@ -714,4 +715,22 @@ td strong {
 
 .inventory-search input::placeholder {
   color: #858797;
+}
+
+.inventory-filters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.inventory-filters select {
+  min-width: 150px;
+  background: #1c1e27;
+  color: #ffffff;
+  border: 1px solid #343746;
+  border-radius: 8px;
+  padding: 10px 14px;
+  outline: none;
+  cursor: pointer;
+  font-size: 13px;
 }

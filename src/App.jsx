@@ -463,6 +463,35 @@ const filteredProducts = products.filter(product => {
         </button>
       </div>
 
+ 
+<div className="inventory-filters">
+
+  {/* CATEGORY FILTER */}
+  <select
+    value={categoryFilter}
+    onChange={(e) => setCategoryFilter(e.target.value)}
+  >
+    <option value="All">All Categories</option>
+    <option value="Electronics">Electronics</option>
+    <option value="Furniture">Furniture</option>
+    <option value="Accessories">Accessories</option>
+    <option value="Clothing">Clothing</option>
+    <option value="Other">Other</option>
+  </select>
+
+  {/* STATUS FILTER */}
+  <select
+    value={statusFilter}
+    onChange={(e) => setStatusFilter(e.target.value)}
+  >
+    <option value="All">All Statuses</option>
+    <option value="In Stock">In Stock</option>
+    <option value="Low Stock">Low Stock</option>
+    <option value="Critical">Critical</option>
+  </select>
+
+</div>
+
       <div className="table-wrapper">
         <table>
           <thead>
