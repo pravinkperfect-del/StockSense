@@ -55,6 +55,8 @@ const navItems = [
   { name: 'Alerts', icon: Bell },
 ]
 
+
+
 function App() {
   const [products, setProducts] = useState([
     { name: 'Wireless Headphones', category: 'Electronics', sku: 'PRD-001', stock: 145, price: '₹2,499', status: 'In Stock' },
@@ -63,18 +65,42 @@ function App() {
     { name: 'Mechanical Keyboard', category: 'Accessories', sku: 'PRD-004', stock: 5, price: '₹3,299', status: 'Critical' },
     { name: 'USB-C Hub', category: 'Accessories', sku: 'PRD-005', stock: 64, price: '₹1,299', status: 'In Stock' },
   ])
+
+  const [activePage, setActivePage] = useState('Dashboard')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('All')
+  const [statusFilter, setStatusFilter] = useState('All')
+
   const totalProducts = products.length
 
-const totalInventoryValue = products.reduce((total, product) => {
-  const price = Number(
-    String(product.price).replace(/[₹,]/g, '')
-  )
-  return total + price * product.stock
-}, 0)
+  const totalInventoryValue = products.reduce((total, product) => {
+    const price = Number(
+      String(product.price).replace(/[₹,]/g, '')
+    )
+    return total + price * product.stock
+  }, 0)
+
 
 const lowStockProducts = products.filter(
   product => product.status !== 'In Stock'
 )
+
+const filteredProducts = products.filter(product => {
+  const matchesSearch =
+    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    product.sku.toLowerCase().includes(searchTerm.toLowerCase())
+
+  const matchesCategory =
+    categoryFilter === 'All' ||
+    product.category === categoryFilter
+
+  const matchesStatus =
+    statusFilter === 'All' ||
+    product.status === statusFilter
+
+  return matchesSearch && matchesCategory && matchesStatus
+})
+
 
   const [showModal, setShowModal] = useState(false)
   const [newProduct, setNewProduct] = useState({
@@ -147,7 +173,7 @@ const lowStockProducts = products.filter(
             const Icon = item.icon
 
             return (
-              < button key={item.name} className={`nav-item ${activePage === item.name ? 'active' : ''}`} onClick={() => setActivePage(item.name)} type="button" >
+              <button key={item.name} className={`nav-item ${activePage === item.name ? 'active' : ''}`} onClick={() => setActivePage(item.name)} type="button" >
                 <Icon size={19} />
                 <span>{item.name}</span>
                 {item.name === 'Alerts' && (<span className="nav-badge">{lowStockProducts.length}</span>)}
@@ -177,8 +203,8 @@ const lowStockProducts = products.filter(
 
         <header className="topbar">
           <div>
-            <span className="breadcrumb">Workspace / Overview</span>
-            <h1>Dashboard</h1>
+            <span className="breadcrumb">Workspace / {activePage}</span>
+            <h1>{activePage}</h1>
           </div>
 
           <div className="top-actions">
