@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, Date, ForeignKey
 from app.database.db import Base
 
 class Product(Base):
@@ -21,3 +21,11 @@ class Movement(Base):
     type = Column(String(10), nullable=False)
     quantity = Column(Integer, nullable=False)
     created_at = Column(DateTime, default=datetime.now)
+
+class DashboardSnapshot(Base):
+    __tablename__ = "dashboard_snapshots"
+
+    snapshot_date = Column(Date, primary_key=True)
+    total_products = Column(Integer, nullable=False)
+    inventory_value = Column(Float, nullable=False)
+    low_stock_items = Column(Integer, nullable=False)
