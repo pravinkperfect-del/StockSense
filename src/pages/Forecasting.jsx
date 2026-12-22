@@ -1,77 +1,74 @@
+import { useState, useEffect } from 'react'
+import { api } from '../api'
 import { TrendingUp, PackageCheck, AlertTriangle, ShoppingCart } from 'lucide-react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 
-// Estimated daily demand per product (stable per SKU until real sales data exists)
-const dailyDemand = (sku) => 2 + ([...sku].reduce((a, c) => a + c.charCodeAt(0), 0) % 9)
-
-// Simple linear-trend forecast over monthly sales
-function buildForecast(data) {
-  const n = data.length
-  const xs = data.map((_, i) => i)
-  const ys = data.map(d => d.sales)
-  const mx = xs.reduce((a, b) => a + b, 0) / n
-  const my = ys.reduce((a, b) => a + b, 0) / n
-  const slope = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0)
-  const intercept = my - slope * mx
-  return ['Aug', 'Sep', 'Oct'].map((month, i) => ({
-    month, forecast: Math.round(intercept + slope * (n + i)),
-  }))
+const label = (ym, add = 0) => {
+  const [y, m] = ym.split('-').map(Number)
+  return new Date(y, m - 1 + add).toLocaleString('en', { month: 'short' })
 }
 
-export default function Forecasting({ products, salesData }) {
-  const future = buildForecast(salesData)
-  const last = salesData[salesData.length - 1]
-  const chartData = [
-    ...salesData.map(d => ({ month: d.month, actual: d.sales })),
-  ]
-  chartData[chartData.length - 1].forecast = last.sales // joins the two lines
-  future.forEach(f => chartData.push(f))
+export default function Forecasting({ products }) {
+  const [data, setData] = useState([])
+  const [error, setError] = useState('')
 
-  const growth = (((future[0].forecast - last.sales) / last.sales) * 100).toFixed(1)
+  useEffect(() => {
+    Promise.all(products.map(p => api.get(`/forecast/${p.id}`)))
+      .then(res => { setData(res.map(r => r.data)); setError('') })
+      .catch(() => setError('Could not load the forecast. Is the backend running?'))
+  }, [products])
 
-  const rows = products.map(p => {
-    const demand = dailyDemand(p.sku)
-    const daysLeft = Math.floor(p.stock / demand)
-    const reorder = Math.max(0, demand * 30 - p.stock)
-    const risk = daysLeft <= 7 ? 'Critical' : daysLeft <= 21 ? 'Low Stock' : 'In Stock'
-    return { ...p, demand, daysLeft, reorder, risk }
-  })
+  if (error) return <p>{error}</p>
+  if (!data.length) return <p>No forecast data yet.</p>
 
-  const needReorder = rows.filter(r => r.reorder > 0)
-  const totalReorder = needReorder.reduce((s, r) => s + r.reorder, 0)
+  const history = data[0].history.map((h, i) => ({
+    month: label(h.month), actual: data.reduce((s, d) => s + d.history[i].sold, 0),
+  }))
+  const lastKey = data[0].history.at(-1).month
+  const last = history.at(-1)
+  const next = { month: label(lastKey, 1), forecast: data.reduce((s, d) => s + d.predicted_demand, 0) }
+  const chartData = [...history.slice(0, -1), { ...last, forecast: last.actual }, next]
+  const growth = last.actual ? (((next.forecast - last.actual) / last.actual) * 100).toFixed(1) : 0
+
+  const rows = data.map(d => ({
+    ...d,
+    risk: d.order_now ? 'Critical' : d.reorder_quantity > 0 ? 'Low Stock' : 'In Stock',
+  }))
+  const needReorder = rows.filter(r => r.reorder_quantity > 0)
+  const totalReorder = needReorder.reduce((s, r) => s + r.reorder_quantity, 0)
 
   return (
     <>
       <section className="stats-grid">
         <div className="stat-card">
-          <div className="stat-top"><span>Forecast: {future[0].month}</span>
+          <div className="stat-top"><span>Forecast: {next.month}</span>
             <div className="stat-icon purple"><TrendingUp size={20} /></div></div>
-          <h2>{future[0].forecast.toLocaleString('en-IN')}</h2>
+          <h2>{next.forecast.toLocaleString('en-IN')}</h2>
           <div className={`stat-change ${growth >= 0 ? 'positive' : 'negative'}`}>{growth >= 0 ? '+' : ''}{growth}% <span>vs {last.month}</span></div>
         </div>
         <div className="stat-card">
-          <div className="stat-top"><span>3-month outlook</span>
+          <div className="stat-top"><span>Sold in {last.month}</span>
             <div className="stat-icon blue"><ShoppingCart size={20} /></div></div>
-          <h2>{future.reduce((s, f) => s + f.forecast, 0).toLocaleString('en-IN')}</h2>
-          <div className="stat-change positive">Units expected <span>Aug to Oct</span></div>
+          <h2>{last.actual.toLocaleString('en-IN')}</h2>
+          <div className="stat-change positive">Units <span>actual sales</span></div>
         </div>
         <div className="stat-card">
           <div className="stat-top"><span>Products to reorder</span>
             <div className="stat-icon orange"><AlertTriangle size={20} /></div></div>
           <h2>{needReorder.length}</h2>
-          <div className="stat-change negative">Below 30-day demand</div>
+          <div className="stat-change negative">Below forecast need</div>
         </div>
         <div className="stat-card">
           <div className="stat-top"><span>Units to order</span>
             <div className="stat-icon green"><PackageCheck size={20} /></div></div>
           <h2>{totalReorder.toLocaleString('en-IN')}</h2>
-          <div className="stat-change positive">To cover 30 days</div>
+          <div className="stat-change positive">Lead time + 30 days + buffer</div>
         </div>
       </section>
 
       <section className="panel page-panel">
         <div className="panel-header">
-          <div><h3>Sales forecast</h3><p>Actual sales and a trend-based projection for the next 3 months</p></div>
+          <div><h3>Sales forecast</h3><p>Actual sales and a trend-based projection for next month</p></div>
         </div>
         <div className="chart-legend">
           <span><i className="legend-dot sales-dot"></i> Actual</span>
@@ -93,21 +90,21 @@ export default function Forecasting({ products, salesData }) {
 
       <section className="panel page-panel">
         <div className="panel-header">
-          <div><h3>Reorder planner</h3><p>Based on estimated daily demand per product</p></div>
+          <div><h3>Reorder planner</h3><p>Based on each product’s sales history</p></div>
         </div>
         <div className="table-wrapper">
           <table>
             <thead><tr>
-              <th>PRODUCT</th><th>IN STOCK</th><th>DAILY DEMAND</th><th>DAYS LEFT</th><th>SUGGESTED ORDER</th><th>RISK</th>
+              <th>PRODUCT</th><th>IN STOCK</th><th>NEXT MONTH</th><th>DAYS LEFT</th><th>SUGGESTED ORDER</th><th>RISK</th>
             </tr></thead>
             <tbody>
               {rows.map(r => (
-                <tr key={r.sku}>
+                <tr key={r.product_id}>
                   <td><strong>{r.name}</strong></td>
                   <td>{r.stock} units</td>
-                  <td>{r.demand}/day</td>
-                  <td>{r.daysLeft} days</td>
-                  <td>{r.reorder > 0 ? `${r.reorder} units` : 'None needed'}</td>
+                  <td>{r.predicted_demand} units</td>
+                  <td>{r.days_of_stock_left === null ? 'No sales yet' : `${r.days_of_stock_left} days`}</td>
+                  <td>{r.reorder_quantity > 0 ? `${r.reorder_quantity} units` : 'None needed'}</td>
                   <td><span className={`status ${r.risk.toLowerCase().replace(' ', '-')}`}>{r.risk}</span></td>
                 </tr>
               ))}
