@@ -1,0 +1,499 @@
+import { useState } from 'react'
+
+import {
+  LayoutDashboard,
+  Package,
+  ChartNoAxesCombined,
+  Bell,
+  Settings,
+  Search,
+  Plus,
+  ArrowUpRight,
+  ArrowDownRight,
+  AlertTriangle,
+  Boxes,
+  DollarSign,
+  ShoppingCart,
+  Menu,
+} from 'lucide-react'
+
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from 'recharts'
+
+import './App.css'
+
+const salesData = [
+  { month: 'Jan', sales: 4200, stock: 3800 },
+  { month: 'Feb', sales: 5200, stock: 4300 },
+  { month: 'Mar', sales: 4800, stock: 4500 },
+  { month: 'Apr', sales: 6500, stock: 5100 },
+  { month: 'May', sales: 5900, stock: 4800 },
+  { month: 'Jun', sales: 7800, stock: 5600 },
+  { month: 'Jul', sales: 8500, stock: 6200 },
+]
+
+const products = [
+  { name: 'Wireless Headphones', category: 'Electronics', sku: 'PRD-001', stock: 145, price: '₹2,499', status: 'In Stock' },
+  { name: 'Smart Watch Pro', category: 'Electronics', sku: 'PRD-002', stock: 12, price: '₹4,999', status: 'Low Stock' },
+  { name: 'Office Chair', category: 'Furniture', sku: 'PRD-003', stock: 86, price: '₹5,499', status: 'In Stock' },
+  { name: 'Mechanical Keyboard', category: 'Accessories', sku: 'PRD-004', stock: 5, price: '₹3,299', status: 'Critical' },
+  { name: 'USB-C Hub', category: 'Accessories', sku: 'PRD-005', stock: 64, price: '₹1,299', status: 'In Stock' },
+]
+
+const navItems = [
+  { name: 'Dashboard', icon: LayoutDashboard },
+  { name: 'Inventory', icon: Package },
+  { name: 'Forecasting', icon: ChartNoAxesCombined },
+  { name: 'Analytics', icon: ChartNoAxesCombined },
+  { name: 'Alerts', icon: Bell },
+]
+
+function App() {
+  const [products, setProducts] = useState([
+    { name: 'Wireless Headphones', category: 'Electronics', sku: 'PRD-001', stock: 145, price: '₹2,499', status: 'In Stock' },
+    { name: 'Smart Watch Pro', category: 'Electronics', sku: 'PRD-002', stock: 12, price: '₹4,999', status: 'Low Stock' },
+    { name: 'Office Chair', category: 'Furniture', sku: 'PRD-003', stock: 86, price: '₹5,499', status: 'In Stock' },
+    { name: 'Mechanical Keyboard', category: 'Accessories', sku: 'PRD-004', stock: 5, price: '₹3,299', status: 'Critical' },
+    { name: 'USB-C Hub', category: 'Accessories', sku: 'PRD-005', stock: 64, price: '₹1,299', status: 'In Stock' },
+  ])
+  const totalProducts = products.length
+
+const totalInventoryValue = products.reduce((total, product) => {
+  const price = Number(
+    String(product.price).replace(/[₹,]/g, '')
+  )
+  return total + price * product.stock
+}, 0)
+
+const lowStockProducts = products.filter(
+  product => product.status !== 'In Stock'
+)
+
+  const [showModal, setShowModal] = useState(false)
+  const [newProduct, setNewProduct] = useState({
+    name: '',
+    sku: '',
+    category: 'Electronics',
+    stock: '',
+    price: '',
+    minStock: '10',
+  })
+
+  const handleAddProduct = (e) => {
+    e.preventDefault()
+
+    const stock = Number(newProduct.stock)
+    const minStock = Number(newProduct.minStock)
+
+    if (!newProduct.name.trim() || !newProduct.sku.trim() ||
+        !newProduct.price.trim() || !Number.isInteger(stock) ||
+        stock < 0 || !Number.isInteger(minStock) || minStock < 0) {
+      alert('Please enter valid product details.')
+      return
+    }
+
+    if (products.some(p => p.sku.toLowerCase() === newProduct.sku.trim().toLowerCase())) {
+      alert('This SKU already exists.')
+      return
+    }
+
+    setProducts(prev => [
+      ...prev,
+      {
+        ...newProduct,
+        name: newProduct.name.trim(),
+        sku: newProduct.sku.trim(),
+        stock,
+        status: stock === 0 ? 'Critical' : stock <= minStock ? 'Low Stock' : 'In Stock',
+        price: `₹${Number(newProduct.price).toLocaleString('en-IN')}`,
+      }
+    ])
+
+    setNewProduct({
+      name: '',
+      sku: '',
+      category: 'Electronics',
+      stock: '',
+      price: '',
+      minStock: '10',
+    })
+
+    setShowModal(false)
+  }
+  return (
+    <div className="app-layout">
+
+      {/* SIDEBAR */}
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon"><Boxes size={24} /></div>
+          <div>
+            <h2>StockSense</h2>
+            <span>SMART INVENTORY</span>
+          </div>
+        </div>
+
+        <div className="nav-label">WORKSPACE</div>
+
+        <nav className="navigation">
+          {navItems.map((item, index) => {
+            const Icon = item.icon
+
+            return (
+              < button key={item.name} className={`nav-item ${activePage === item.name ? 'active' : ''}`} onClick={() => setActivePage(item.name)} type="button" >
+                <Icon size={19} />
+                <span>{item.name}</span>
+                {item.name === 'Alerts' && (<span className="nav-badge">{lowStockProducts.length}</span>)}
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <a href="#" className="nav-item">
+            <Settings size={19} />
+            Settings
+          </a>
+
+          <div className="profile">
+            <div className="avatar">AD</div>
+            <div>
+              <strong>Admin User</strong>
+              <span>Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT */}
+      <main className="main-content">
+
+        <header className="topbar">
+          <div>
+            <span className="breadcrumb">Workspace / Overview</span>
+            <h1>Dashboard</h1>
+          </div>
+
+          <div className="top-actions">
+            <div className="search-box">
+              <Search size={17} />
+              <input placeholder="Search anything..." />
+              <span>⌘ K</span>
+            </div>
+
+            <button className="icon-button">
+              <Bell size={19} />
+              <span className="notification-dot"></span>
+            </button>
+
+            <div className="top-avatar">AD</div>
+          </div>
+        </header>
+
+        <section className="welcome-section">
+          <div>
+            <h2>Good morning, Admin 👋</h2>
+            <p>Here's what's happening with your inventory today.</p>
+          </div>
+
+          <button className="primary-button"onClick={() => setShowModal(true)}>
+            <Plus size={18} />
+            Add Product
+          </button>
+        </section>
+
+        {/* STATISTICS */}
+        <section className="stats-grid">
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Total Products</span>
+              <div className="stat-icon purple"><Package size={20} /></div>
+            </div>
+            <h2>{totalProducts.toLocaleString('en-IN')}</h2>
+            <div className="stat-change positive">
+              <ArrowUpRight size={15} /> 12.5%
+              <span>vs last month</span>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Total Inventory Value</span>
+              <div className="stat-icon blue"><DollarSign size={20} /></div>
+            </div>
+            <h2>₹{totalInventoryValue.toLocaleString('en-IN')} </h2>
+              <div className="stat-change positive">
+              <ArrowUpRight size={15} /> 8.2%
+              <span>vs last month</span>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Products Sold</span>
+              <div className="stat-icon green"><ShoppingCart size={20} /></div>
+            </div>
+            <h2>1,245</h2>
+            <div className="stat-change positive">
+              <ArrowUpRight size={15} /> 18.4%
+              <span>vs last month</span>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Low Stock Items</span>
+              <div className="stat-icon orange"><AlertTriangle size={20} /></div>
+            </div>
+            <h2>{lowStockProducts.length}</h2>
+            <div className="stat-change negative">
+              <ArrowDownRight size={15} /> 4.3%
+              <span>vs last month</span>
+            </div>
+          </div>
+
+        </section>
+
+        {/* CHART AND ALERTS */}
+        <section className="middle-grid">
+
+          <div className="panel chart-panel">
+            <div className="panel-header">
+              <div>
+                <h3>Inventory Overview</h3>
+                <p>Sales and stock performance over time</p>
+              </div>
+              <select defaultValue="7months">
+                <option value="7months">Last 7 months</option>
+                <option value="year">This year</option>
+              </select>
+            </div>
+
+            <div className="chart-legend">
+              <span><i className="legend-dot sales-dot"></i> Sales</span>
+              <span><i className="legend-dot stock-dot"></i> Stock</span>
+            </div>
+
+            <div className="chart-container">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={salesData}>
+                  <defs>
+                    <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="stockGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+
+                  <CartesianGrid stroke="#292B36" strokeDasharray="4 4" vertical={false} />
+                  <XAxis dataKey="month" stroke="#858797" tickLine={false} axisLine={false} />
+                  <YAxis stroke="#858797" tickLine={false} axisLine={false} />
+                  <Tooltip contentStyle={{ background: '#1C1E27', border: '1px solid #343746', borderRadius: '10px' }} />
+                  <Area type="monotone" dataKey="sales" stroke="#A78BFA" fill="url(#salesGradient)" strokeWidth={2.5} />
+                  <Area type="monotone" dataKey="stock" stroke="#38BDF8" fill="url(#stockGradient)" strokeWidth={2.5} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="panel alerts-panel">
+            <div className="panel-header">
+              <div>
+                <h3>Stock Alerts</h3>
+                <p>Products that need attention</p>
+              </div>
+              <span className="alert-count">{lowStockProducts.length} Alerts </span>
+              </div>
+
+            {lowStockProducts.length === 0 ? (
+  <p>No stock alerts. All products are sufficiently stocked.</p>
+) : (
+  lowStockProducts.map(product => (
+    <div className="alert-item" key={product.sku}>
+      <div className="alert-icon orange">
+        <AlertTriangle size={18} />
+      </div>
+
+      <div>
+        <strong>{product.name}</strong>
+        <p>Only {product.stock} units remaining</p>
+
+        <span className={
+          product.status === 'Critical'
+            ? 'critical-text'
+            : 'warning-text'
+        }>
+          {product.status}
+        </span>
+      </div>
+    </div>
+  ))
+)}
+
+            <button className="secondary-button">View all alerts</button>
+          </div>
+
+        </section>
+
+        {/* PRODUCTS TABLE */}
+        <section className="panel products-panel">
+          <div className="panel-header">
+            <div>
+              <h3>Recent Products</h3>
+              <p>Monitor your latest inventory items</p>
+            </div>
+            <button className="secondary-button">View all products <ArrowUpRight size={15} /></button>
+          </div>
+
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>PRODUCT NAME</th>
+                  <th>SKU</th>
+                  <th>CATEGORY</th>
+                  <th>STOCK</th>
+                  <th>PRICE</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {products.map((product) => (
+                  <tr key={product.sku}>
+                    <td><strong>{product.name}</strong></td>
+                    <td>{product.sku}</td>
+                    <td>{product.category}</td>
+                    <td>{product.stock} units</td>
+                    <td>{product.price}</td>
+                    <td>
+                      <span className={`status ${product.status.toLowerCase().replace(' ', '-')}`}>
+                        {product.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer className="footer">
+          StockSense © 2026 · Intelligent Inventory Management
+        </footer>
+
+{showModal && (
+  <div className="modal-overlay" onClick={() => setShowModal(false)}>
+    <div className="product-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-header">
+        <div>
+          <h2>Add New Product</h2>
+          <p>Enter the details of your inventory item.</p>
+        </div>
+        <button
+          className="close-button"
+          type="button"
+          onClick={() => setShowModal(false)}
+        >
+          ×
+        </button>
+      </div>
+
+      <form onSubmit={handleAddProduct}>
+        <label>Product Name</label>
+        <input
+          required
+          placeholder="Enter product name"
+          value={newProduct.name}
+          onChange={e => setNewProduct({...newProduct, name: e.target.value})}
+        />
+
+        <label>SKU</label>
+        <input
+          required
+          placeholder="e.g. PRD-006"
+          value={newProduct.sku}
+          onChange={e => setNewProduct({...newProduct, sku: e.target.value})}
+        />
+
+        <label>Category</label>
+        <select
+          value={newProduct.category}
+          onChange={e => setNewProduct({...newProduct, category: e.target.value})}
+        >
+          <option>Electronics</option>
+          <option>Furniture</option>
+          <option>Accessories</option>
+          <option>Clothing</option>
+          <option>Other</option>
+        </select>
+
+        <div className="form-row">
+          <div>
+            <label>Quantity</label>
+            <input
+              required
+              type="number"
+              min="0"
+              placeholder="0"
+              value={newProduct.stock}
+              onChange={e => setNewProduct({...newProduct, stock: e.target.value})}
+            />
+          </div>
+          <div>
+            <label>Unit Price (₹)</label>
+            <input
+              required
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0"
+              value={newProduct.price}
+              onChange={e => setNewProduct({...newProduct, price: e.target.value})}
+            />
+          </div>
+        </div>
+
+        <label>Minimum Stock Level</label>
+        <input
+          required
+          type="number"
+          min="0"
+          value={newProduct.minStock}
+          onChange={e => setNewProduct({...newProduct, minStock: e.target.value})}
+        />
+
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setShowModal(false)}
+          >
+            Cancel
+          </button>
+          <button type="submit" className="primary-button">
+            <Plus size={16} /> Save Product
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
+
+      </main>
+    </div>
+  )
+}
+
+export default App
