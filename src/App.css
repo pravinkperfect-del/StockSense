@@ -593,12 +593,15 @@ td strong {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(5px);
+  background: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(6px);
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 20px;
+  background: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .product-modal {
@@ -733,4 +736,165 @@ td strong {
   outline: none;
   cursor: pointer;
   font-size: 13px;
+}
+
+.product-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.edit-button,
+.delete-button {
+  background: #252733;
+  border: 1px solid #343746;
+  border-radius: 6px;
+  padding: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.edit-button {
+  color: #a78bfa;
+}
+
+.delete-button {
+  color: #f87171;
+}
+
+.edit-button:hover {
+  background: #352b50;
+}
+
+.delete-button:hover {
+  background: #48272d;
+}
+.modal-overlay {
+  animation: overlayFadeIn 0.25s ease-out;
+}
+
+.product-modal {
+  animation: modalEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes overlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.product-modal button {
+  transition: all 0.2s ease;
+}
+
+.product-modal button:hover {
+  transform: translateY(-2px);
+}
+/* Custom alert dialogs */
+.alert-modal {
+  max-width: 420px;
+  text-align: center;
+  padding: 32px;
+}
+
+.alert-modal h2 {
+  margin: 16px 0 8px;
+}
+
+.alert-modal p {
+  color: #a1a1b5;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.alert-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+}
+
+.alert-icon.warning {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.alert-icon.danger {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.alert-modal .modal-actions {
+  justify-content: center;
+}
+
+.delete-confirm-button {
+  background: #dc4545;
+  color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.delete-confirm-button:hover {
+  background: #ef4444;
+}
+.alert-modal .modal-actions .secondary-button {
+  padding: 12px 22px;
+  font-size: 14px;
+  min-width: 80px;
+}
+.alert-modal > .primary-button {
+  min-width: 90px;
+  padding: 12px 24px;
+  font-size: 14px;
+  margin-top: 4px;
+}
+/* Popup closing animation */
+.modal-overlay.closing {
+  animation: overlayFadeOut 0.2s ease-in forwards;
+}
+
+.modal-overlay.closing .product-modal {
+  animation: modalExit 0.2s ease-in forwards;
+}
+
+@keyframes overlayFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modalExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
 }

@@ -1,13 +1,11 @@
 import { useState } from 'react'
+import { Search,Bell,Plus,Pencil,Trash2} from 'lucide-react'
 
 import {
   LayoutDashboard,
   Package,
   ChartNoAxesCombined,
-  Bell,
   Settings,
-  Search,
-  Plus,
   ArrowUpRight,
   ArrowDownRight,
   AlertTriangle,
@@ -70,6 +68,10 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [productToDelete, setProductToDelete] = useState(null)
+  const [closingPopup, setClosingPopup] = useState(null)
 
   const totalProducts = products.length
 
@@ -103,6 +105,8 @@ const filteredProducts = products.filter(product => {
 
 
   const [showModal, setShowModal] = useState(false)
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editingProduct, setEditingProduct] = useState(null)
   const [newProduct, setNewProduct] = useState({
     name: '',
     sku: '',
@@ -125,11 +129,14 @@ const filteredProducts = products.filter(product => {
       return
     }
 
-    if (products.some(p => p.sku.toLowerCase() === newProduct.sku.trim().toLowerCase())) {
-      alert('This SKU already exists.')
-      return
-    }
-
+    if (
+    products.some(
+    p => p.sku.toLowerCase() === newProduct.sku.trim().toLowerCase()
+   )
+  ) {
+   setShowDuplicateModal(true)
+   return
+  }
     setProducts(prev => [
       ...prev,
       {
@@ -151,8 +158,103 @@ const filteredProducts = products.filter(product => {
       minStock: '10',
     })
 
-    setShowModal(false)
+    closePopup('add', () => setShowModal(false))
   }
+const handleDeleteProduct = (product) => {
+  setProductToDelete(product)
+  setShowDeleteModal(true)
+}
+
+const handleConfirmDelete = () => {
+  if (!productToDelete) return
+
+  setProducts(current =>
+    current.filter(product => product.sku !== productToDelete.sku)
+  )
+
+  setShowDeleteModal(false)
+  setProductToDelete(null)
+}
+
+const handleCloseDeleteModal = () => {
+  setShowDeleteModal(false)
+  setProductToDelete(null)
+}
+
+const handleEditProduct = (product) => {
+  setEditingProduct({
+    ...product,
+    originalSku: product.sku,
+    price: String(product.price).replace(/[₹,]/g, ''),
+    minStock: product.minStock ?? 10
+  })
+
+  setShowEditModal(true)
+}
+const handleCloseEditModal = () => {
+  setShowEditModal(false)
+  setEditingProduct(null)
+}
+const closePopup = (popupName, closeAction) => {
+  setClosingPopup(popupName)
+
+  setTimeout(() => {
+    closeAction()
+    setClosingPopup(null)
+  }, 250)
+}
+const handleUpdateProduct = (e) => {
+  e.preventDefault()
+
+  if (!editingProduct) return
+
+  const stock = Number(editingProduct.stock)
+  const price = Number(editingProduct.price)
+  const minStock = Number(editingProduct.minStock)
+
+  if (
+    !editingProduct.name.trim() ||
+    !editingProduct.sku.trim() ||
+    !Number.isInteger(stock) ||
+    stock < 0 ||
+    !Number.isFinite(price) ||
+    price < 0 ||
+    !Number.isInteger(minStock) ||
+    minStock < 0
+  ) {
+    alert('Please enter valid product details.')
+    return
+  }
+  const duplicateSku = products.some(
+  product =>
+    product.sku.toLowerCase() === editingProduct.sku.trim().toLowerCase() &&
+    product.sku !== editingProduct.originalSku
+)
+
+if (duplicateSku) {
+  setShowDuplicateModal(true)
+  return
+}
+  setProducts(current =>
+    current.map(product =>
+      product.sku === editingProduct.originalSku
+        ? {
+            ...editingProduct,
+            stock,
+            minStock,
+            price: `₹${price.toLocaleString('en-IN')}`,
+            status: stock === 0
+              ? 'Critical'
+              : stock <= minStock
+                ? 'Low Stock'
+                : 'In Stock'
+          }
+        : product
+    )
+  )
+
+ closePopup('edit', handleCloseEditModal)
+}
   return (
     <div className="app-layout">
 
@@ -411,33 +513,55 @@ const filteredProducts = products.filter(product => {
 
         <div className="table-wrapper">
           <table>
-            <thead>
-              <tr>
-                <th>PRODUCT NAME</th>
-                <th>SKU</th>
-                <th>CATEGORY</th>
-                <th>STOCK</th>
-                <th>PRICE</th>
-                <th>STATUS</th>
-              </tr>
-            </thead>
+            
+<thead>
+  <tr>
+    <th>PRODUCT NAME</th>
+    <th>SKU</th>
+    <th>CATEGORY</th>
+    <th>STOCK</th>
+    <th>PRICE</th>
+    <th>STATUS</th>
+    <th>ACTIONS</th>
+  </tr>
+</thead>
 
-            <tbody>
-              {products.map(product => (
-                <tr key={product.sku}>
-                  <td><strong>{product.name}</strong></td>
-                  <td>{product.sku}</td>
-                  <td>{product.category}</td>
-                  <td>{product.stock} units</td>
-                  <td>{product.price}</td>
-                  <td>
-                    <span className={`status ${product.status.toLowerCase().replace(' ', '-')}`}>
-                      {product.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+<tbody>
+  {filteredProducts.map(product => (
+    <tr key={product.sku}>
+      <td><strong>{product.name}</strong></td>
+      <td>{product.sku}</td>
+      <td>{product.category}</td>
+      <td>{product.stock} units</td>
+      <td>{product.price}</td>
+      <td>
+        <span className={`status ${product.status.toLowerCase().replace(' ', '-')}`}>
+          {product.status}
+        </span>
+      </td>
+      <td>
+        <div className="product-actions">
+          <button
+            className="edit-button"
+            title="Edit Product"
+            onClick={() => handleEditProduct(product)}
+          >
+            <Pencil size={16} />
+          </button>
+
+          <button
+            className="delete-button"
+            title="Delete Product"
+            onClick={() => handleDeleteProduct(product)}
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
+      </td>
+    </tr>
+  ))}
+</tbody>
+
           </table>
         </div>
       </section>
@@ -529,7 +653,12 @@ const filteredProducts = products.filter(product => {
 </main>
 
 {showModal && (
-  <div className="modal-overlay" onClick={() => setShowModal(false)}>
+ <div
+  className={`modal-overlay ${closingPopup === 'add' ? 'closing' : ''}`}
+onClick={() =>
+  closePopup('add', () => setShowModal(false))
+}
+>
     <div className="product-modal" onClick={(e) => e.stopPropagation()}>
       <div className="modal-header">
         <div>
@@ -539,7 +668,7 @@ const filteredProducts = products.filter(product => {
         <button
           className="close-button"
           type="button"
-          onClick={() => setShowModal(false)}
+         onClick={(e) => {e.stopPropagation(); closePopup('add', () => setShowModal(false))}}
         >
           ×
         </button>
@@ -613,7 +742,7 @@ const filteredProducts = products.filter(product => {
           <button
             type="button"
             className="secondary-button"
-            onClick={() => setShowModal(false)}
+           onClick={()=>closePopup('add', () => setShowModal(false))}
           >
             Cancel
           </button>
@@ -626,6 +755,212 @@ const filteredProducts = products.filter(product => {
   </div>
 )}
 
+{showEditModal && editingProduct && (
+  <div
+    className={`modal-overlay ${closingPopup === 'edit' ? 'closing' : ''}`}
+    onClick={() => closePopup('edit', handleCloseEditModal)}
+  >
+    <div
+      className="product-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="modal-header">
+        <div>
+          <h2>Edit Product</h2>
+          <p>Update your inventory details.</p>
+        </div>
+
+        <button
+          className="close-button"
+          type="button"
+          onClick={() => closePopup('edit', handleCloseEditModal)}
+        >
+          ×
+        </button>
+      </div>
+
+      <form onSubmit={handleUpdateProduct}>
+        <label>Product Name</label>
+        <input
+          required
+          value={editingProduct.name}
+          onChange={e =>
+            setEditingProduct({
+              ...editingProduct,
+              name: e.target.value
+            })
+          }
+        />
+
+        <label>SKU</label>
+        <input
+          required
+          value={editingProduct.sku}
+          onChange={e =>
+            setEditingProduct({
+              ...editingProduct,
+              sku: e.target.value
+            })
+          }
+        />
+
+        <label>Category</label>
+        <select
+          value={editingProduct.category}
+          onChange={e =>
+            setEditingProduct({
+              ...editingProduct,
+              category: e.target.value
+            })
+          }
+        >
+          <option>Electronics</option>
+          <option>Furniture</option>
+          <option>Accessories</option>
+          <option>Clothing</option>
+          <option>Other</option>
+        </select>
+
+        <div className="form-row">
+          <div>
+            <label>Quantity</label>
+            <input
+              required
+              type="number"
+              min="0"
+              value={editingProduct.stock}
+              onChange={e =>
+                setEditingProduct({
+                  ...editingProduct,
+                  stock: e.target.value
+                })
+              }
+            />
+          </div>
+
+          <div>
+            <label>Unit Price (₹)</label>
+            <input
+              required
+              type="number"
+              min="0"
+              step="0.01"
+              value={editingProduct.price}
+              onChange={e =>
+                setEditingProduct({
+                  ...editingProduct,
+                  price: e.target.value
+                })
+              }
+            />
+          </div>
+        </div>
+
+        <label>Minimum Stock Level</label>
+        <input
+          required
+          type="number"
+          min="0"
+          value={editingProduct.minStock}
+          onChange={e =>
+            setEditingProduct({
+              ...editingProduct,
+              minStock: e.target.value
+            })
+          }
+        />
+
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => closePopup('edit', handleCloseEditModal)}
+          >
+            Cancel
+          </button>
+
+          <button type="submit" className="primary-button">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
+
+{/* DUPLICATE SKU DIALOG */}
+{showDuplicateModal && (
+  <div
+    className="modal-overlay"
+    onClick={() => setShowDuplicateModal(false)}
+  >
+    <div
+      className="product-modal alert-modal"
+      onClick={e => e.stopPropagation()}
+    >
+      <div className="alert-icon warning">
+        <AlertTriangle size={30} />
+      </div>
+
+      <h2>SKU Already Exists</h2>
+      <p>
+        A product with this SKU already exists.
+        Please enter a different SKU.
+      </p>
+
+      <div className="modal-actions">
+        <button
+          className="primary-button"
+          onClick={() => setShowDuplicateModal(false)}
+        >
+          Okay
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
+{/* DELETE CONFIRMATION DIALOG */}
+{showDeleteModal && productToDelete && (
+  <div
+  className={`modal-overlay ${closingPopup === 'delete' ? 'closing' : ''}`}
+  onClick={() =>closePopup('delete', handleCloseDeleteModal)}
+>
+    <div
+      className="product-modal alert-modal"
+      onClick={e => e.stopPropagation()}
+    >
+      <div className="alert-icon danger">
+        <Trash2 size={28} />
+      </div>
+
+      <h2>Delete Product?</h2>
+      <p>
+        Are you sure you want to delete
+        <strong> {productToDelete.name}</strong>?
+        This action cannot be undone.
+      </p>
+
+      <div className="modal-actions">
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => closePopup('delete', handleCloseDeleteModal)}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className="delete-confirm-button"
+          onClick={() => closePopup('delete', handleConfirmDelete)}
+        >
+          Delete Product
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
     </div>
   )
