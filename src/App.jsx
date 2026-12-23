@@ -31,6 +31,7 @@ import Login from './pages/Login'
 import Forecasting from './pages/Forecasting'
 import Analytics from './pages/Analytics'
 import Alerts from './pages/Alerts'
+import Records from './pages/Records'
  
 const navItems = [
   { name: 'Dashboard', icon: LayoutDashboard },
@@ -38,15 +39,28 @@ const navItems = [
   { name: 'Forecasting', icon: ChartNoAxesCombined },
   { name: 'Analytics', icon: ChartNoAxesCombined },
   { name: 'Alerts', icon: Bell },
+  { name: 'Records', icon: ShoppingCart },
 ]
  
 function App() {
   const [products, setProducts] = useState([])
   const [salesData, setSalesData] = useState([])
  
+  const [productsSold, setProductsSold] = useState(0)
+  const [saleProduct, setSaleProduct] = useState(null)
+  const [saleQty, setSaleQty] = useState('1')
+
+  const handleRecordSale = async (e) => {
+    e.preventDefault()
+    const product = saleProduct
+    setSaleProduct(null) // closes first, so a double click cannot record twice
+    await send(() => api.post('/sales', { product_id: product.id, quantity: Number(saleQty) }))
+  }
+
   const reload = async () => {
     const [p, d] = await Promise.all([api.get('/products'), api.get('/dashboard')])
     setProducts(p.data.map(toUi))
+    setProductsSold(d.data.products_sold)
     setSalesData(d.data.chart.map(c => ({ ...c, month: new Date(c.month + '-01').toLocaleString('en', { month: 'short' }) })))
   }
   const send = async (request) => {
@@ -364,7 +378,7 @@ function App() {
                   <span>Products Sold</span>
                   <div className="stat-icon green"><ShoppingCart size={20} /></div>
                 </div>
-                <h2>1,245</h2>
+                <h2>{productsSold.toLocaleString('en-IN')}</h2>
                 <div className="stat-change positive">
                   <ArrowUpRight size={15} /> 18.4%
                   <span>vs last month</span>
@@ -602,6 +616,7 @@ function App() {
                     <th>STOCK</th>
                     <th>PRICE</th>
                     <th>STATUS</th>
+                    <th>ACTIONS</th>
                   </tr>
                 </thead>
  
@@ -618,6 +633,16 @@ function App() {
                           {product.status}
                         </span>
                       </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={product.stock === 0}
+                          onClick={() => { setSaleProduct(product); setSaleQty('1') }}
+                        >
+                          Record Sale
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -627,12 +652,43 @@ function App() {
         )}
  
         {/* NEW PAGES */}
+        {activePage === 'Records' && <Records products={products} />}
         {activePage === 'Forecasting' && salesData.length > 0 && <Forecasting products={products} salesData={salesData} />}
-        {activePage === 'Analytics' && salesData.length > 0 && <Analytics products={products} salesData={salesData} />}
+        {activePage === 'Analytics' && salesData.length > 0 && <Analytics products={products} salesData={salesData.slice(0, -1)} />}
         {activePage === 'Alerts' && <Alerts products={products} onRestock={handleRestock} />}
  
       </main>
  
+      {/* RECORD SALE MODAL */}
+      {saleProduct && (
+        <div className="modal-overlay" onClick={() => setSaleProduct(null)}>
+          <div className="product-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <h2>Record Sale</h2>
+                <p>{saleProduct.name}: {saleProduct.stock} units available</p>
+              </div>
+            </div>
+            <form onSubmit={handleRecordSale}>
+              <label>Quantity sold</label>
+              <input
+                required
+                autoFocus
+                type="number"
+                min="1"
+                max={saleProduct.stock}
+                value={saleQty}
+                onChange={e => setSaleQty(e.target.value)}
+              />
+              <div className="modal-actions">
+                <button type="button" className="secondary-button" onClick={() => setSaleProduct(null)}>Cancel</button>
+                <button type="submit" className="primary-button">Confirm Sale</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* ADD PRODUCT MODAL */}
       {showModal && (
         <div
