@@ -78,7 +78,8 @@ def recommendations(db: Session = Depends(get_db)):
 @router.get("/dashboard")
 def dashboard(db: Session = Depends(get_db)):
     items = db.query(Product).all()
-    keys = inv.month_keys(7)
+    now = datetime.now()
+    keys = inv.month_keys(6) + [(now.year, now.month)]
     sales = inv.monthly(db, "sale", keys)
     # rebuild month-end stock by walking back from today's stock
     after = db.query(Movement).all()

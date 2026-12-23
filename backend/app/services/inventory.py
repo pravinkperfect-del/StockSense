@@ -13,10 +13,13 @@ def product_out(p):
     return {**data, "status": status(p)}
 
 def month_keys(n):
-    """Last n COMPLETED months, oldest first."""
+    """Last n months, including the current month."""
     now = datetime.now()
     i = now.year * 12 + now.month - 1
-    return [(k // 12, k % 12 + 1) for k in range(i - n, i)]
+    return [
+        (k // 12, k % 12 + 1)
+        for k in range(i - n + 1, i + 1)
+    ]
 
 def monthly(db, kind, keys, product_id=None):
     q = db.query(Movement).filter(Movement.type == kind)
