@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-export const api = axios.create({ baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '') + '/api' })
+export const api = axios.create({ baseURL: 'http://localhost:8000/api' })
 
 export const toUi = p => ({ ...p, price: `₹${p.price.toLocaleString('en-IN')}`, minStock: p.reorder_level })
 
