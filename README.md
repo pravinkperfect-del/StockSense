@@ -1,17 +1,45 @@
-# StockSense: smart inventory and demand forecasting
+<div align="center">
 
-Small retailers lose money by overstocking what doesn’t sell and running out of what does. StockSense tracks stock and sales, forecasts demand and suggests what to reorder.
+# StockSense
 
-## Features
-- Add, edit and delete products
-- Record sales and restock, with a full sales history
-- Low-stock and critical alerts
-- Demand forecast and reorder suggestions
-- Dashboard and analytics charts
-- Login and settings pages
+### Smarter stock decisions, before the shelf goes empty
 
-## Tech stack
-React (Vite), Recharts, FastAPI, SQLAlchemy, MySQL, NumPy
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+
+</div>
+
+---
+
+## The problem
+Small retailers tie up money in slow-moving stock while their bestsellers run out.
+
+## The solution
+StockSense turns everyday sales records into restocking decisions: what is running low, what is likely to sell next and how much to order.
+
+```mermaid
+flowchart LR
+    A[Record sales] --> B[Track stock]
+    B --> C[Forecast demand]
+    C --> D[Alert and suggest reorder]
+    D --> E[Restock]
+    E --> A
+```
+
+## Key features
+| Area | What you can do |
+|---|---|
+| **Inventory** | Add, edit and delete products, and restock |
+| **Sales** | Record sales and review the full history |
+| **Alerts** | See low and critical stock at a glance |
+| **Forecasting** | Get demand estimates and reorder suggestions |
+| **Insights** | Track trends on dashboard and analytics charts |
+| **Account** | Sign in and personalise settings |
+
+Built with React, Recharts, FastAPI, SQLAlchemy, MySQL and NumPy.
+
+---
 
 ## Run it locally
 You need Python, Node.js and MySQL.
