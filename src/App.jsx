@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { api, toUi, toApi } from './api'
 import { Search, Bell, Plus, Pencil, Trash2, LogOut } from 'lucide-react'
- 
+
 import {
   LayoutDashboard,
   Package,
@@ -14,7 +14,7 @@ import {
   DollarSign,
   ShoppingCart,
 } from 'lucide-react'
- 
+
 import {
   ResponsiveContainer,
   AreaChart,
@@ -24,7 +24,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts'
- 
+
 import './App.css'
 import './extra.css'
 import Login from './pages/Login'
@@ -41,7 +41,7 @@ const navItems = [
   { name: 'Alerts', icon: Bell },
   { name: 'Records', icon: ShoppingCart },
 ]
- 
+
 function App() {
   const [products, setProducts] = useState([])
   const [salesData, setSalesData] = useState([])
@@ -56,19 +56,22 @@ function App() {
     setSaleProduct(null) // closes first, so a double click cannot record twice
     await send(() => api.post('/sales', { product_id: product.id, quantity: Number(saleQty) }))
   }
+  const [totalProductsSold, setTotalProductsSold] = useState(0)
+  const [dashboardChanges, setDashboardChanges] = useState({})
 
   const reload = async () => {
     const [p, d] = await Promise.all([api.get('/products'), api.get('/dashboard')])
     setProducts(p.data.map(toUi))
-    setProductsSold(d.data.products_sold)
-    setSalesData(d.data.chart.map(c => ({ ...c, month: new Date(c.month + '-01').toLocaleString('en', { month: 'short' }) })))
+    setTotalProductsSold(Number(d.data.products_sold ?? 0))
+    setDashboardChanges(d.data.changes ?? {})
+    setSalesData((d.data.chart ?? []).map(c => ({ ...c, month: new Date(c.month + '-01').toLocaleString('en', { month: 'short' }) })))
   }
   const send = async (request) => {
     try { await request(); await reload() }
     catch (err) { alert(err.response?.data?.detail?.toString() || 'Cannot reach the backend. Is it running?') }
   }
   useEffect(() => { send(async () => {}) }, [])
- 
+
   const [activePage, setActivePage] = useState('Dashboard')
   const [searchTerm, setSearchTerm] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
@@ -78,43 +81,50 @@ function App() {
   const [productToDelete, setProductToDelete] = useState(null)
   const [closingPopup, setClosingPopup] = useState(null)
   const [isAuth, setIsAuth] = useState(() => localStorage.getItem('ss_auth') === '1')
- 
+
   const handleLogin = () => {
     localStorage.setItem('ss_auth', '1')
     setIsAuth(true)
   }
- 
+
   const handleLogout = () => {
     localStorage.removeItem('ss_auth')
     setIsAuth(false)
     setActivePage('Dashboard')
   }
- 
+
   const handleRestock = (sku, qty = 50) => {
     const product = products.find(p => p.sku === sku)
     if (product) send(() => api.post('/restock', { product_id: product.id, quantity: qty }))
   }
- 
+  const formatChange = (value) => {
+    if (value === null || value === undefined) return 'No previous data'
+
+    const percentage = Number(value)
+   const arrow = percentage > 0 ? '↑' : percentage < 0 ? '↓' : ''
+
+    return `${arrow} ${Math.abs(percentage).toFixed(1)}% compared to last month`
+  }
   const totalProducts = products.length
- 
+
   const totalInventoryValue = products.reduce((total, product) => {
     const price = Number(String(product.price).replace(/[₹,]/g, ''))
     return total + price * product.stock
   }, 0)
- 
+
   const lowStockProducts = products.filter(product => product.status !== 'In Stock')
- 
+
   const filteredProducts = products.filter(product => {
     const matchesSearch =
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       product.sku.toLowerCase().includes(searchTerm.toLowerCase())
- 
+
     const matchesCategory = categoryFilter === 'All' || product.category === categoryFilter
     const matchesStatus = statusFilter === 'All' || product.status === statusFilter
- 
+
     return matchesSearch && matchesCategory && matchesStatus
   })
- 
+
   const [showModal, setShowModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [editingProduct, setEditingProduct] = useState(null)
@@ -126,27 +136,27 @@ function App() {
     price: '',
     minStock: '10',
   })
- 
+
   const handleAddProduct = (e) => {
     e.preventDefault()
- 
+
     const stock = Number(newProduct.stock)
     const minStock = Number(newProduct.minStock)
- 
+
     if (!newProduct.name.trim() || !newProduct.sku.trim() ||
         !newProduct.price.trim() || !Number.isInteger(stock) ||
         stock < 0 || !Number.isInteger(minStock) || minStock < 0) {
       alert('Please enter valid product details.')
       return
     }
- 
+
     if (products.some(p => p.sku.toLowerCase() === newProduct.sku.trim().toLowerCase())) {
       setShowDuplicateModal(true)
       return
     }
- 
+
     send(() => api.post('/products', toApi({ ...newProduct, stock, minStock })))
- 
+
     setNewProduct({
       name: '',
       sku: '',
@@ -155,29 +165,29 @@ function App() {
       price: '',
       minStock: '10',
     })
- 
+
     closePopup('add', () => setShowModal(false))
   }
- 
+
   const handleDeleteProduct = (product) => {
     setProductToDelete(product)
     setShowDeleteModal(true)
   }
- 
+
   const handleConfirmDelete = () => {
     if (!productToDelete) return
- 
+
     send(() => api.delete(`/products/${productToDelete.id}`))
- 
+
     setShowDeleteModal(false)
     setProductToDelete(null)
   }
- 
+
   const handleCloseDeleteModal = () => {
     setShowDeleteModal(false)
     setProductToDelete(null)
   }
- 
+
   const handleEditProduct = (product) => {
     setEditingProduct({
       ...product,
@@ -185,33 +195,33 @@ function App() {
       price: String(product.price).replace(/[₹,]/g, ''),
       minStock: product.minStock ?? 10
     })
- 
+
     setShowEditModal(true)
   }
- 
+
   const handleCloseEditModal = () => {
     setShowEditModal(false)
     setEditingProduct(null)
   }
- 
+
   const closePopup = (popupName, closeAction) => {
     setClosingPopup(popupName)
- 
+
     setTimeout(() => {
       closeAction()
       setClosingPopup(null)
     }, 250)
   }
- 
+
   const handleUpdateProduct = (e) => {
     e.preventDefault()
- 
+
     if (!editingProduct) return
- 
+
     const stock = Number(editingProduct.stock)
     const price = Number(editingProduct.price)
     const minStock = Number(editingProduct.minStock)
- 
+
     if (
       !editingProduct.name.trim() ||
       !editingProduct.sku.trim() ||
@@ -225,29 +235,29 @@ function App() {
       alert('Please enter valid product details.')
       return
     }
- 
+
     const duplicateSku = products.some(
       product =>
         product.sku.toLowerCase() === editingProduct.sku.trim().toLowerCase() &&
         product.sku !== editingProduct.originalSku
     )
- 
+
     if (duplicateSku) {
       setShowDuplicateModal(true)
       return
     }
- 
+
     send(() => api.put(`/products/${editingProduct.id}`, toApi({ ...editingProduct, stock, price, minStock })))
- 
- 
+
+
     closePopup('edit', handleCloseEditModal)
   }
- 
+
   if (!isAuth) return <Login onLogin={handleLogin} />
- 
+
   return (
     <div className="app-layout">
- 
+
       {/* SIDEBAR */}
       <aside className="sidebar">
         <div className="brand">
@@ -257,13 +267,13 @@ function App() {
             <span>SMART INVENTORY</span>
           </div>
         </div>
- 
+
         <div className="nav-label">WORKSPACE</div>
- 
+
         <nav className="navigation">
           {navItems.map((item) => {
             const Icon = item.icon
- 
+
             return (
               <button
                 key={item.name}
@@ -278,13 +288,13 @@ function App() {
             )
           })}
         </nav>
- 
+
         <div className="sidebar-bottom">
           <a href="#" className="nav-item">
             <Settings size={19} />
             Settings
           </a>
- 
+
           <div className="profile">
             <div className="avatar">AD</div>
             <div>
@@ -292,16 +302,16 @@ function App() {
               <span>Store Manager</span>
             </div>
           </div>
- 
+
           <button type="button" className="logout-button" onClick={handleLogout}>
             <LogOut size={16} /> Log out
           </button>
         </div>
       </aside>
- 
+
       {/* MAIN CONTENT */}
       <main className="main-content">
- 
+
         <header className="topbar">
           <div>
             <span className="breadcrumb">
@@ -309,7 +319,7 @@ function App() {
             </span>
             <h1>{activePage}</h1>
           </div>
- 
+
           <div className="top-actions">
             <div className="search-box">
               <Search size={17} />
@@ -321,16 +331,16 @@ function App() {
               />
               <span>⌘ K</span>
             </div>
- 
+
             <button className="icon-button" onClick={() => setActivePage('Alerts')}>
               <Bell size={19} />
               <span className="notification-dot"></span>
             </button>
- 
+
             <div className="top-avatar">AD</div>
           </div>
         </header>
- 
+
         {/* DASHBOARD PAGE */}
         {activePage === 'Dashboard' && (
           <>
@@ -339,69 +349,65 @@ function App() {
                 <h2>Good morning, Admin 👋</h2>
                 <p>Here's what's happening with your inventory today.</p>
               </div>
- 
+
               <button className="primary-button" onClick={() => setShowModal(true)}>
                 <Plus size={18} />
                 Add Product
               </button>
             </section>
- 
+
             {/* STATISTICS */}
             <section className="stats-grid">
- 
+
               <div className="stat-card">
                 <div className="stat-top">
                   <span>Total Products</span>
                   <div className="stat-icon purple"><Package size={20} /></div>
                 </div>
                 <h2>{totalProducts.toLocaleString('en-IN')}</h2>
-                <div className="stat-change positive">
-                  <ArrowUpRight size={15} /> 12.5%
-                  <span>vs last month</span>
+                <div className="stat-change">
+                  <span>{formatChange(dashboardChanges.total_products)}</span>
                 </div>
               </div>
- 
+
               <div className="stat-card">
                 <div className="stat-top">
                   <span>Total Inventory Value</span>
                   <div className="stat-icon blue"><DollarSign size={20} /></div>
                 </div>
                 <h2>₹{totalInventoryValue.toLocaleString('en-IN')}</h2>
-                <div className="stat-change positive">
-                  <ArrowUpRight size={15} /> 8.2%
-                  <span>vs last month</span>
+                <div className="stat-change">
+                  <span>{formatChange(dashboardChanges.inventory_value)}</span>
                 </div>
               </div>
- 
+
               <div className="stat-card">
                 <div className="stat-top">
                   <span>Products Sold</span>
                   <div className="stat-icon green"><ShoppingCart size={20} /></div>
                 </div>
-                <h2>{productsSold.toLocaleString('en-IN')}</h2>
-                <div className="stat-change positive">
-                  <ArrowUpRight size={15} /> 18.4%
-                  <span>vs last month</span>
+                <h2>{totalProductsSold.toLocaleString('en-IN')}</h2>
+                <div className="stat-change">
+                  <span>{formatChange(dashboardChanges.products_sold)}</span>
                 </div>
               </div>
- 
+
               <div className="stat-card">
                 <div className="stat-top">
                   <span>Low Stock Items</span>
                   <div className="stat-icon orange"><AlertTriangle size={20} /></div>
                 </div>
                 <h2>{lowStockProducts.length}</h2>
-                <div className="stat-change negative">
-                  <ArrowDownRight size={15} /> 4.3%
-                  <span>vs last month</span>
+                <div className="stat-change">
+                  <span>{formatChange(dashboardChanges.low_stock_items)}</span>
                 </div>
               </div>
- 
+
             </section>
- 
+
             {/* CHART AND ALERTS */}
             <section className="middle-grid">
- 
+
               <div className="panel chart-panel">
                 <div className="panel-header">
                   <div>
@@ -413,12 +419,12 @@ function App() {
                     <option value="year">This year</option>
                   </select>
                 </div>
- 
+
                 <div className="chart-legend">
                   <span><i className="legend-dot sales-dot"></i> Sales</span>
                   <span><i className="legend-dot stock-dot"></i> Stock</span>
                 </div>
- 
+
                 <div className="chart-container">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={salesData}>
@@ -432,7 +438,7 @@ function App() {
                           <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
                         </linearGradient>
                       </defs>
- 
+
                       <CartesianGrid stroke="#292B36" strokeDasharray="4 4" vertical={false} />
                       <XAxis dataKey="month" stroke="#858797" tickLine={false} axisLine={false} />
                       <YAxis stroke="#858797" tickLine={false} axisLine={false} />
@@ -443,7 +449,7 @@ function App() {
                   </ResponsiveContainer>
                 </div>
               </div>
- 
+
               <div className="panel alerts-panel">
                 <div className="panel-header">
                   <div>
@@ -452,7 +458,7 @@ function App() {
                   </div>
                   <span className="alert-count">{lowStockProducts.length} Alerts</span>
                 </div>
- 
+
                 {lowStockProducts.length === 0 ? (
                   <p>No stock alerts. All products are sufficiently stocked.</p>
                 ) : (
@@ -461,7 +467,7 @@ function App() {
                       <div className="alert-icon orange">
                         <AlertTriangle size={18} />
                       </div>
- 
+
                       <div>
                         <strong>{product.name}</strong>
                         <p>Only {product.stock} units remaining</p>
@@ -472,14 +478,14 @@ function App() {
                     </div>
                   ))
                 )}
- 
+
                 <button className="secondary-button" onClick={() => setActivePage('Alerts')}>
                   View all alerts
                 </button>
               </div>
- 
+
             </section>
- 
+
             {/* RECENT PRODUCTS */}
             <section className="panel products-panel">
               <div className="panel-header">
@@ -494,7 +500,7 @@ function App() {
                   View all products <ArrowUpRight size={15} />
                 </button>
               </div>
- 
+
               {/* INVENTORY SEARCH */}
               <div className="inventory-search">
                 <Search size={18} />
@@ -505,7 +511,7 @@ function App() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
- 
+
               <div className="table-wrapper">
                 <table>
                   <thead>
@@ -519,7 +525,7 @@ function App() {
                       <th>ACTIONS</th>
                     </tr>
                   </thead>
- 
+
                   <tbody>
                     {filteredProducts.map(product => (
                       <tr key={product.sku}>
@@ -542,7 +548,7 @@ function App() {
                             >
                               <Pencil size={16} />
                             </button>
- 
+
                             <button
                               className="delete-button"
                               title="Delete Product"
@@ -558,13 +564,13 @@ function App() {
                 </table>
               </div>
             </section>
- 
+
             <footer className="footer">
               StockSense © 2026 · Intelligent Inventory Management
             </footer>
           </>
         )}
- 
+
         {/* INVENTORY PAGE */}
         {activePage === 'Inventory' && (
           <section className="panel products-panel">
@@ -573,13 +579,13 @@ function App() {
                 <h3>Inventory Management</h3>
                 <p>Manage and monitor all your products</p>
               </div>
- 
+
               <button className="primary-button" onClick={() => setShowModal(true)}>
                 <Plus size={18} />
                 Add Product
               </button>
             </div>
- 
+
             <div className="inventory-filters">
               {/* CATEGORY FILTER */}
               <select
@@ -593,7 +599,7 @@ function App() {
                 <option value="Clothing">Clothing</option>
                 <option value="Other">Other</option>
               </select>
- 
+
               {/* STATUS FILTER */}
               <select
                 value={statusFilter}
@@ -605,7 +611,7 @@ function App() {
                 <option value="Critical">Critical</option>
               </select>
             </div>
- 
+
             <div className="table-wrapper">
               <table>
                 <thead>
@@ -619,7 +625,7 @@ function App() {
                     <th>ACTIONS</th>
                   </tr>
                 </thead>
- 
+
                 <tbody>
                   {filteredProducts.map(product => (
                     <tr key={product.sku}>
@@ -650,13 +656,13 @@ function App() {
             </div>
           </section>
         )}
- 
+
         {/* NEW PAGES */}
         {activePage === 'Records' && <Records products={products} />}
         {activePage === 'Forecasting' && salesData.length > 0 && <Forecasting products={products} salesData={salesData} />}
         {activePage === 'Analytics' && salesData.length > 0 && <Analytics products={products} salesData={salesData.slice(0, -1)} />}
         {activePage === 'Alerts' && <Alerts products={products} onRestock={handleRestock} />}
- 
+
       </main>
  
       {/* RECORD SALE MODAL */}
@@ -709,7 +715,7 @@ function App() {
                 ×
               </button>
             </div>
- 
+
             <form onSubmit={handleAddProduct}>
               <label>Product Name</label>
               <input
@@ -718,7 +724,7 @@ function App() {
                 value={newProduct.name}
                 onChange={e => setNewProduct({ ...newProduct, name: e.target.value })}
               />
- 
+
               <label>SKU</label>
               <input
                 required
@@ -726,7 +732,7 @@ function App() {
                 value={newProduct.sku}
                 onChange={e => setNewProduct({ ...newProduct, sku: e.target.value })}
               />
- 
+
               <label>Category</label>
               <select
                 value={newProduct.category}
@@ -738,7 +744,7 @@ function App() {
                 <option>Clothing</option>
                 <option>Other</option>
               </select>
- 
+
               <div className="form-row">
                 <div>
                   <label>Quantity</label>
@@ -764,7 +770,7 @@ function App() {
                   />
                 </div>
               </div>
- 
+
               <label>Minimum Stock Level</label>
               <input
                 required
@@ -773,7 +779,7 @@ function App() {
                 value={newProduct.minStock}
                 onChange={e => setNewProduct({ ...newProduct, minStock: e.target.value })}
               />
- 
+
               <div className="modal-actions">
                 <button
                   type="button"
@@ -790,7 +796,7 @@ function App() {
           </div>
         </div>
       )}
- 
+
       {/* EDIT PRODUCT MODAL */}
       {showEditModal && editingProduct && (
         <div
@@ -803,7 +809,7 @@ function App() {
                 <h2>Edit Product</h2>
                 <p>Update your inventory details.</p>
               </div>
- 
+
               <button
                 className="close-button"
                 type="button"
@@ -812,7 +818,7 @@ function App() {
                 ×
               </button>
             </div>
- 
+
             <form onSubmit={handleUpdateProduct}>
               <label>Product Name</label>
               <input
@@ -820,14 +826,14 @@ function App() {
                 value={editingProduct.name}
                 onChange={e => setEditingProduct({ ...editingProduct, name: e.target.value })}
               />
- 
+
               <label>SKU</label>
               <input
                 required
                 value={editingProduct.sku}
                 onChange={e => setEditingProduct({ ...editingProduct, sku: e.target.value })}
               />
- 
+
               <label>Category</label>
               <select
                 value={editingProduct.category}
@@ -839,7 +845,7 @@ function App() {
                 <option>Clothing</option>
                 <option>Other</option>
               </select>
- 
+
               <div className="form-row">
                 <div>
                   <label>Quantity</label>
@@ -851,7 +857,7 @@ function App() {
                     onChange={e => setEditingProduct({ ...editingProduct, stock: e.target.value })}
                   />
                 </div>
- 
+
                 <div>
                   <label>Unit Price (₹)</label>
                   <input
@@ -864,7 +870,7 @@ function App() {
                   />
                 </div>
               </div>
- 
+
               <label>Minimum Stock Level</label>
               <input
                 required
@@ -873,7 +879,7 @@ function App() {
                 value={editingProduct.minStock}
                 onChange={e => setEditingProduct({ ...editingProduct, minStock: e.target.value })}
               />
- 
+
               <div className="modal-actions">
                 <button
                   type="button"
@@ -882,7 +888,7 @@ function App() {
                 >
                   Cancel
                 </button>
- 
+
                 <button type="submit" className="primary-button">
                   Save Changes
                 </button>
@@ -891,7 +897,7 @@ function App() {
           </div>
         </div>
       )}
- 
+
       {/* DUPLICATE SKU DIALOG */}
       {showDuplicateModal && (
         <div
@@ -905,13 +911,13 @@ function App() {
             <div className="alert-icon warning">
               <AlertTriangle size={30} />
             </div>
- 
+
             <h2>SKU Already Exists</h2>
             <p>
               A product with this SKU already exists.
               Please enter a different SKU.
             </p>
- 
+
             <div className="modal-actions">
               <button
                 className="primary-button"
@@ -923,7 +929,7 @@ function App() {
           </div>
         </div>
       )}
- 
+
       {/* DELETE CONFIRMATION DIALOG */}
       {showDeleteModal && productToDelete && (
         <div
@@ -937,14 +943,14 @@ function App() {
             <div className="alert-icon danger">
               <Trash2 size={28} />
             </div>
- 
+
             <h2>Delete Product?</h2>
             <p>
               Are you sure you want to delete
               <strong> {productToDelete.name}</strong>?
               This action cannot be undone.
             </p>
- 
+
             <div className="modal-actions">
               <button
                 type="button"
@@ -953,7 +959,7 @@ function App() {
               >
                 Cancel
               </button>
- 
+
               <button
                 type="button"
                 className="delete-confirm-button"
@@ -965,10 +971,9 @@ function App() {
           </div>
         </div>
       )}
- 
+
     </div>
   )
 }
- 
+
 export default App
- 
