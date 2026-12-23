@@ -438,25 +438,63 @@ function App() {
 
                 <div className="chart-container">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={salesData}>
-                      <defs>
-                        <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
-                        </linearGradient>
-                        <linearGradient id="stockGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.2} />
-                          <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
+<AreaChart data={salesData}>
+  <defs>
+    <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#F97316" stopOpacity={0.3} />
+      <stop offset="95%" stopColor="#F97316" stopOpacity={0} />
+    </linearGradient>
 
-                      <CartesianGrid stroke="#292B36" strokeDasharray="4 4" vertical={false} />
-                      <XAxis dataKey="month" stroke="#858797" tickLine={false} axisLine={false} />
-                      <YAxis stroke="#858797" tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={{ background: '#1C1E27', border: '1px solid #343746', borderRadius: '10px' }} />
-                      <Area type="monotone" dataKey="sales" stroke="#A78BFA" fill="url(#salesGradient)" strokeWidth={2.5} />
-                      <Area type="monotone" dataKey="stock" stroke="#38BDF8" fill="url(#stockGradient)" strokeWidth={2.5} />
-                    </AreaChart>
+    <linearGradient id="stockGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#A3A3A3" stopOpacity={0.2} />
+      <stop offset="95%" stopColor="#A3A3A3" stopOpacity={0} />
+    </linearGradient>
+  </defs>
+
+  <CartesianGrid
+    stroke="#404040"
+    strokeDasharray="4 4"
+    vertical={false}
+  />
+
+  <XAxis
+    dataKey="month"
+    stroke="#A3A3A3"
+    tickLine={false}
+    axisLine={false}
+  />
+
+  <YAxis
+    stroke="#A3A3A3"
+    tickLine={false}
+    axisLine={false}
+  />
+
+  <Tooltip
+    contentStyle={{
+      background: '#262626',
+      border: '1px solid #404040',
+      borderRadius: '10px',
+      color: '#FAFAFA'
+    }}
+  />
+
+  <Area
+    type="monotone"
+    dataKey="sales"
+    stroke="#F97316"
+    fill="url(#salesGradient)"
+    strokeWidth={2.5}
+  />
+
+  <Area
+    type="monotone"
+    dataKey="stock"
+    stroke="#A3A3A3"
+    fill="url(#stockGradient)"
+    strokeWidth={2.5}
+  />
+</AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>

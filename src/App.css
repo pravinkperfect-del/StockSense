@@ -898,3 +898,178 @@ td strong {
     transform: translateY(10px) scale(0.96);
   }
 }
+
+.app-layout {
+  background: #171717;
+  color: #FAFAFA;
+}
+
+.sidebar {
+  background: #1C1C1C;
+  border-right-color: #333333;
+}
+
+.brand-icon {
+  background: linear-gradient(135deg, #F97316, #C2410C);
+}
+
+.brand span,
+.nav-label,
+.profile span {
+  color: #A3A3A3;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  color: #FB923C;
+  background: rgba(249, 115, 22, 0.12);
+}
+
+.avatar,
+.top-avatar {
+  background: #3A261B;
+  color: #FB923C;
+}
+
+.search-box,
+.icon-button {
+  background: #262626;
+  border-color: #404040;
+}
+
+.search-box span {
+  background: #383838;
+}
+
+.primary-button {
+  background: #F97316;
+  color: #171717;
+}
+
+.primary-button:hover {
+  background: #FB923C;
+}
+
+.stat-card,
+.panel {
+  background: #222222;
+  border-color: #383838;
+}
+
+.stat-top {
+  color: #A3A3A3;
+}
+
+.purple,
+.orange {
+  color: #FB923C;
+  background: rgba(249, 115, 22, 0.14);
+}
+
+.sales-dot {
+  background: #F97316;
+}
+
+.stock-dot {
+  background: #A3A3A3;
+}
+
+.panel-header select {
+  background: #303030;
+  border-color: #454545;
+  color: #FAFAFA;
+}
+
+.secondary-button {
+  background: #303030;
+  border-color: #454545;
+  color: #FB923C;
+}
+
+.secondary-button:hover {
+  background: rgba(249, 115, 22, 0.12);
+  border-color: #F97316;
+}
+
+th {
+  color: #A3A3A3;
+  border-bottom-color: #404040;
+}
+
+td {
+  color: #BDBDBD;
+  border-bottom-color: #353535;
+}
+
+td strong {
+  color: #FAFAFA;
+}
+
+.inventory-search,
+.inventory-filters select {
+  background: #262626;
+  border-color: #404040;
+  color: #FAFAFA;
+}
+
+.inventory-search:focus-within,
+.inventory-filters select:focus {
+  border-color: #F97316;
+}
+
+.product-modal {
+  background: #222222;
+  border-color: #454545;
+}
+
+.modal-header p {
+  color: #A3A3A3;
+}
+
+.close-button {
+  background: #383838;
+}
+
+.product-modal input,
+.product-modal select {
+  background: #303030;
+  border-color: #454545;
+  color: #FAFAFA;
+}
+
+.product-modal input:focus,
+.product-modal select:focus {
+  border-color: #F97316;
+}
+
+.edit-button {
+  color: #FB923C;
+}
+
+.edit-button:hover {
+  background: rgba(249, 115, 22, 0.15);
+}
+
+.delete-button:hover {
+  background: #48272D;
+}
+
+.alert-count {
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.alert-modal {
+  background: #222222;
+}
+
+.delete-confirm-button {
+  background: #DC4545;
+}
+
+.nav-item,
+.primary-button,
+.secondary-button,
+.edit-button,
+.delete-button {
+  transition: all 0.2s ease;
+}
