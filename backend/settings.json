@@ -1,0 +1,7 @@
+{
+  "name": "pravin",
+  "role": "Owner",
+  "defaultMinStock": 10,
+  "showBadge": true,
+  "showDot": true
+}

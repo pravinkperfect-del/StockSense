@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { api, toUi, toApi } from './api'
 import { Search, Bell, Plus, Pencil, Trash2, LogOut } from 'lucide-react'
+import { isSignedIn, logout } from './auth'
 
 import {
   LayoutDashboard,
@@ -32,6 +33,9 @@ import Forecasting from './pages/Forecasting'
 import Analytics from './pages/Analytics'
 import Alerts from './pages/Alerts'
 import Records from './pages/Records'
+import SettingsPage from './pages/Settings'
+import { useSettings } from './useSettings'
+import './settings.css'
  
 const navItems = [
   { name: 'Dashboard', icon: LayoutDashboard },
@@ -44,6 +48,8 @@ const navItems = [
 
 function App() {
   const [products, setProducts] = useState([])
+  const { settings, saveSettings } = useSettings()
+  const initials = settings.name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'U'
   const [salesData, setSalesData] = useState([])
  
   const [productsSold, setProductsSold] = useState(0)
@@ -80,17 +86,13 @@ function App() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [productToDelete, setProductToDelete] = useState(null)
   const [closingPopup, setClosingPopup] = useState(null)
-  const [isAuth, setIsAuth] = useState(() => localStorage.getItem('ss_auth') === '1')
+  const [isAuth, setIsAuth] = useState(isSignedIn)
+  const handleLogin = () => setIsAuth(true)
 
-  const handleLogin = () => {
-    localStorage.setItem('ss_auth', '1')
-    setIsAuth(true)
-  }
-
-  const handleLogout = () => {
-    localStorage.removeItem('ss_auth')
-    setIsAuth(false)
-    setActivePage('Dashboard')
+  const handleLogout = async () => {
+  await logout()
+  setIsAuth(false)
+  setActivePage('Dashboard')
   }
 
   const handleRestock = (sku, qty = 50) => {
@@ -134,8 +136,13 @@ function App() {
     category: 'Electronics',
     stock: '',
     price: '',
-    minStock: '10',
+    minStock: String(settings.defaultMinStock),
   })
+
+  // Keep the Add Product form in step with the default from Settings
+  useEffect(() => {
+    setNewProduct(p => ({ ...p, minStock: String(settings.defaultMinStock) }))
+  }, [settings.defaultMinStock])
 
   const handleAddProduct = (e) => {
     e.preventDefault()
@@ -163,7 +170,7 @@ function App() {
       category: 'Electronics',
       stock: '',
       price: '',
-      minStock: '10',
+      minStock: String(settings.defaultMinStock),
     })
 
     closePopup('add', () => setShowModal(false))
@@ -264,7 +271,7 @@ function App() {
           <div className="brand-icon"><Boxes size={24} /></div>
           <div>
             <h2>StockSense</h2>
-            <span>SMART INVENTORY</span>
+            <span>{settings.companyName || 'SMART INVENTORY'}</span>
           </div>
         </div>
 
@@ -283,23 +290,27 @@ function App() {
               >
                 <Icon size={19} />
                 <span>{item.name}</span>
-                {item.name === 'Alerts' && (<span className="nav-badge">{lowStockProducts.length}</span>)}
+                {item.name === 'Alerts' && settings.showBadge && (<span className="nav-badge">{lowStockProducts.length}</span>)}
               </button>
             )
           })}
         </nav>
 
         <div className="sidebar-bottom">
-          <a href="#" className="nav-item">
+          <button
+            type="button"
+            className={`nav-item ${activePage === 'Settings' ? 'active' : ''}`}
+            onClick={() => setActivePage('Settings')}
+          >
             <Settings size={19} />
-            Settings
-          </a>
+            <span>Settings</span>
+          </button>
 
           <div className="profile">
-            <div className="avatar">AD</div>
+            <div className="avatar">{initials}</div>
             <div>
-              <strong>Admin User</strong>
-              <span>Store Manager</span>
+              <strong>{settings.name}</strong>
+              <span>{settings.role}</span>
             </div>
           </div>
 
@@ -334,10 +345,10 @@ function App() {
 
             <button className="icon-button" onClick={() => setActivePage('Alerts')}>
               <Bell size={19} />
-              <span className="notification-dot"></span>
+              {settings.showDot && <span className="notification-dot"></span>}
             </button>
 
-            <div className="top-avatar">AD</div>
+            <div className="top-avatar">{initials}</div>
           </div>
         </header>
 
@@ -346,7 +357,7 @@ function App() {
           <>
             <section className="welcome-section">
               <div>
-                <h2>Good morning, Admin 👋</h2>
+                <h2>Good morning, {settings.name.trim().split(/\s+/)[0]} 👋</h2>
                 <p>Here's what's happening with your inventory today.</p>
               </div>
 
@@ -427,25 +438,63 @@ function App() {
 
                 <div className="chart-container">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={salesData}>
-                      <defs>
-                        <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
-                        </linearGradient>
-                        <linearGradient id="stockGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.2} />
-                          <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
+<AreaChart data={salesData}>
+  <defs>
+    <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#F97316" stopOpacity={0.3} />
+      <stop offset="95%" stopColor="#F97316" stopOpacity={0} />
+    </linearGradient>
 
-                      <CartesianGrid stroke="#292B36" strokeDasharray="4 4" vertical={false} />
-                      <XAxis dataKey="month" stroke="#858797" tickLine={false} axisLine={false} />
-                      <YAxis stroke="#858797" tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={{ background: '#1C1E27', border: '1px solid #343746', borderRadius: '10px' }} />
-                      <Area type="monotone" dataKey="sales" stroke="#A78BFA" fill="url(#salesGradient)" strokeWidth={2.5} />
-                      <Area type="monotone" dataKey="stock" stroke="#38BDF8" fill="url(#stockGradient)" strokeWidth={2.5} />
-                    </AreaChart>
+    <linearGradient id="stockGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#A3A3A3" stopOpacity={0.2} />
+      <stop offset="95%" stopColor="#A3A3A3" stopOpacity={0} />
+    </linearGradient>
+  </defs>
+
+  <CartesianGrid
+    stroke="#404040"
+    strokeDasharray="4 4"
+    vertical={false}
+  />
+
+  <XAxis
+    dataKey="month"
+    stroke="#A3A3A3"
+    tickLine={false}
+    axisLine={false}
+  />
+
+  <YAxis
+    stroke="#A3A3A3"
+    tickLine={false}
+    axisLine={false}
+  />
+
+  <Tooltip
+    contentStyle={{
+      background: '#262626',
+      border: '1px solid #404040',
+      borderRadius: '10px',
+      color: '#FAFAFA'
+    }}
+  />
+
+  <Area
+    type="monotone"
+    dataKey="sales"
+    stroke="#F97316"
+    fill="url(#salesGradient)"
+    strokeWidth={2.5}
+  />
+
+  <Area
+    type="monotone"
+    dataKey="stock"
+    stroke="#A3A3A3"
+    fill="url(#stockGradient)"
+    strokeWidth={2.5}
+  />
+</AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>
@@ -662,6 +711,9 @@ function App() {
         {activePage === 'Forecasting' && salesData.length > 0 && <Forecasting products={products} salesData={salesData} />}
         {activePage === 'Analytics' && salesData.length > 0 && <Analytics products={products} salesData={salesData.slice(0, -1)} />}
         {activePage === 'Alerts' && <Alerts products={products} onRestock={handleRestock} />}
+        {activePage === 'Settings' && (
+          <SettingsPage settings={settings} onSave={saveSettings} products={products} onSignOut={handleLogout} />
+        )}
 
       </main>
  

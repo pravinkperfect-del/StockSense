@@ -1,19 +1,24 @@
 import { useState } from 'react'
 import { Boxes, Mail, Lock, Eye, EyeOff } from 'lucide-react'
+import { login } from '../auth'
 
 export default function Login({ onLogin }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     if (!email.trim() || !password) return setError('Enter your email and password.')
-    if (email.trim().toLowerCase() === 'admin@stocksense.com' && password === 'admin123') {
+    setBusy(true)
+    try {
+      await login(email, password)
       onLogin()
-    } else {
-      setError('Email or password is incorrect. Check the demo details below.')
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
     }
   }
 
@@ -51,11 +56,9 @@ export default function Login({ onLogin }) {
 
         {error && <div className="login-error" role="alert">{error}</div>}
 
-        <button type="submit" className="primary-button login-submit">Sign in</button>
-
-        <div className="demo-box">
-          Demo login: <strong>admin@stocksense.com</strong> / <strong>admin123</strong>
-        </div>
+        <button type="submit" className="primary-button login-submit" disabled={busy}>
+          {busy ? 'Signing in...' : 'Sign in'}
+        </button>
       </form>
     </div>
   )

@@ -82,7 +82,7 @@ def dashboard(db: Session = Depends(get_db)):
 
     items = db.query(Product).all()
     now = datetime.now()
-    keys = inv.month_keys(6) + [(now.year, now.month)]
+    keys = inv.month_keys(7)
     sales = inv.monthly(db, "sale", keys)
 
     after = db.query(Movement).all()
