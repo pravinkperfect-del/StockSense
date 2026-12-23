@@ -1,3 +1,4 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database.db import get_db
@@ -47,6 +48,13 @@ def move(db, data, kind):
     db.add(Movement(product_id=p.id, type=kind, quantity=data.quantity)); db.commit()
     return inv.product_out(p)
 
+@router.get("/sales")
+def sales_records(db: Session = Depends(get_db)):
+    rows = (db.query(Movement, Product).join(Product, Product.id == Movement.product_id)
+            .filter(Movement.type == "sale").order_by(Movement.created_at.desc()))
+    return [{"id": m.id, "name": p.name, "sku": p.sku, "quantity": m.quantity,
+             "created_at": m.created_at.isoformat()} for m, p in rows]
+
 @router.post("/sales", status_code=201)
 def sale(data: MovementIn, db: Session = Depends(get_db)):
     return move(db, data, "sale")
@@ -73,7 +81,8 @@ def dashboard(db: Session = Depends(get_db)):
     from datetime import date, datetime, timedelta
 
     items = db.query(Product).all()
-    keys = inv.month_keys(7)
+    now = datetime.now()
+    keys = inv.month_keys(6) + [(now.year, now.month)]
     sales = inv.monthly(db, "sale", keys)
 
     after = db.query(Movement).all()
