@@ -61,7 +61,7 @@ You need Python, Node.js and MySQL.
        npm install
        npm run dev
 
-5. Open http://localhost:5173. On a fresh database, log in with `admin@stocksense.com` / `admin123`.
+5. Open http://localhost:5173. On a fresh database, log in with `pravinkperfect@gmail.com` / `12345678`.
 
 `import_data.py` replaces all products and sales, so run it only for setup or a reset. `python seed.py` loads a small demo set instead. API docs are at http://localhost:8000/docs.
 
