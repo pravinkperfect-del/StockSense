@@ -63,14 +63,27 @@ function App() {
     await send(() => api.post('/sales', { product_id: product.id, quantity: Number(saleQty) }))
   }
   const [totalProductsSold, setTotalProductsSold] = useState(0)
+  const [totalProductsRestocked, setTotalProductsRestocked] = useState(0)
   const [dashboardChanges, setDashboardChanges] = useState({})
 
   const reload = async () => {
-    const [p, d] = await Promise.all([api.get('/products'), api.get('/dashboard')])
+    const [p, d] = await Promise.all([
+      api.get('/products'),
+      api.get('/dashboard')
+    ])
+
     setProducts(p.data.map(toUi))
     setTotalProductsSold(Number(d.data.products_sold ?? 0))
+    setTotalProductsRestocked(Number(d.data.products_restocked ?? 0))
     setDashboardChanges(d.data.changes ?? {})
-    setSalesData((d.data.chart ?? []).map(c => ({ ...c, month: new Date(c.month + '-01').toLocaleString('en', { month: 'short' }) })))
+    setSalesData(
+      (d.data.chart ?? []).map(c => ({
+        ...c,
+        month: new Date(c.month + '-01').toLocaleString('en', {
+          month: 'short'
+        })
+      }))
+    )
   }
   const send = async (request) => {
     try { await request(); await reload() }
@@ -139,7 +152,6 @@ function App() {
     minStock: String(settings.defaultMinStock),
   })
 
-  // Keep the Add Product form in step with the default from Settings
   useEffect(() => {
     setNewProduct(p => ({ ...p, minStock: String(settings.defaultMinStock) }))
   }, [settings.defaultMinStock])
@@ -368,8 +380,10 @@ function App() {
             </section>
 
             {/* STATISTICS */}
-            <section className="stats-grid">
-
+            <section
+              className="stats-grid"
+              style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}
+            >
               <div className="stat-card">
                 <div className="stat-top">
                   <span>Total Products</span>
@@ -414,6 +428,16 @@ function App() {
                 </div>
               </div>
 
+              <div className="stat-card">
+                <div className="stat-top">
+                  <span>Units Restocked</span>
+                  <div className="stat-icon green"><Package size={20} /></div>
+                </div>
+                <h2>{totalProductsRestocked.toLocaleString('en-IN')}</h2>
+                <div className="stat-change">
+                  <span>Total units replenished</span>
+                </div>
+              </div>
             </section>
 
             {/* CHART AND ALERTS */}
@@ -423,7 +447,7 @@ function App() {
                 <div className="panel-header">
                   <div>
                     <h3>Inventory Overview</h3>
-                    <p>Sales and stock performance over time</p>
+                    <p>Sales, restocks and stock performance over time</p>
                   </div>
                   <select defaultValue="7months">
                     <option value="7months">Last 7 months</option>
@@ -432,10 +456,10 @@ function App() {
                 </div>
 
                 <div className="chart-legend">
-                  <span><i className="legend-dot sales-dot"></i> Sales</span>
-                  <span><i className="legend-dot stock-dot"></i> Stock</span>
-                </div>
-
+  <span><i className="legend-dot sales-dot"></i> Sales</span>
+  <span><i className="legend-dot restock-dot"></i> Restocks</span>
+  <span><i className="legend-dot stock-dot"></i> Stock</span>
+</div>
                 <div className="chart-container">
                   <ResponsiveContainer width="100%" height="100%">
 <AreaChart data={salesData}>
@@ -484,6 +508,14 @@ function App() {
     dataKey="sales"
     stroke="#F97316"
     fill="url(#salesGradient)"
+    strokeWidth={2.5}
+  />
+
+  <Area
+    type="monotone"
+    dataKey="restocks"
+    stroke="#22C55E"
+    fill="none"
     strokeWidth={2.5}
   />
 
