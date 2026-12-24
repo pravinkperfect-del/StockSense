@@ -300,9 +300,13 @@ function App() {
                 onClick={() => setActivePage(item.name)}
                 type="button"
               >
-                <Icon size={19} />
-                <span>{item.name}</span>
-               {item.name === 'Alerts' && settings.showBadge && lowStockProducts.length > 0 && (
+                {!(item.name === 'Alerts' && lowStockProducts.length === 0) && (
+  <Icon size={19} />
+)}
+
+<span>{item.name}</span>
+
+{item.name === 'Alerts' && settings.showBadge && lowStockProducts.length > 0 && (
   <span className="nav-badge">{lowStockProducts.length}</span>
 )}
               </button>
