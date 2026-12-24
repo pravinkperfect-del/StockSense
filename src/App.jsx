@@ -302,7 +302,9 @@ function App() {
               >
                 <Icon size={19} />
                 <span>{item.name}</span>
-                {item.name === 'Alerts' && settings.showBadge && (<span className="nav-badge">{lowStockProducts.length}</span>)}
+               {item.name === 'Alerts' && settings.showBadge && lowStockProducts.length > 0 && (
+  <span className="nav-badge">{lowStockProducts.length}</span>
+)}
               </button>
             )
           })}
